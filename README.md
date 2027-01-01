@@ -1,43 +1,49 @@
-# Cortex-M0 模擬器(STM32F030R8)
+# MCU 模擬器
 
-在瀏覽器裡執行並除錯真正的 STM32F030 韌體。用 Edge 或 Chrome 直接開啟 `index.html` 即可,不需安裝、不需伺服器。
+在電腦上執行並除錯 STM32 韌體,不需要實體板。以 C++20 與 Qt 6 撰寫,適用 Windows。
 
-## 使用
+![模擬 STM32F746G-DISCO,並解析觸控晶片的 I2C](docs/images/simulator.png)
 
-1. 按「載入韌體…」或把檔案拖進視窗。支援 `.elf` / `.axf`(含函式與變數名稱,建議使用)、`.hex`、`.bin`(視為從 0x08000000 開始)。
-2. 重新編譯後按「重新讀取」,會載入同一個檔案並保留設在函式開頭的中斷點。
-3. 快捷鍵:F5 執行/暫停、F10 單步、F11 跨越、Shift+F11 跳出。
+## 功能
 
-| 功能 | 說明 |
+- **模擬開發板**:直接載入 `.elf`、`.axf`、`.hex`、`.bin`,操作板上的螢幕、觸控、按鍵與 LED
+- **邏輯分析儀**:在板子圖上把腳位接到 8 個通道,觀察波形並解析 UART、I2C、SPI、CAN、I2S、1-Wire
+- **Keil µVision 除錯**:在 Keil 單步、設中斷點、看變數,模擬器同步顯示畫面與波形
+- **診斷**:指出 HardFault 的位置、未開啟的周邊時脈等韌體問題
+- **實體邏輯分析儀**:以獨立視窗使用常見的 24 MHz 8 通道 USB 分析儀,支援觸發、量測與存檔
+
+| 開發板 | 核心 |
 |---|---|
-| 中斷點 | 點反組譯左側;上限不像實體晶片只有 4 個 |
-| 監看點 | 「變數」分頁的「寫入時暫停」 |
-| 診斷 | 指出 HardFault 原因與位置、周邊時脈未開、腳位未設 AF、UART 溢位、Flash 等待週期不足等 |
-| 序列埠 | 依 BRR 設定的鮑率收發;也顯示 semihosting 輸出 |
-| 開發板 | PA5 LED、PC13 按鍵、任意腳位外部輸入、ADC 電壓 |
+| Nucleo-F030R8 | Cortex-M0,48 MHz |
+| STM32L476G-DISCO | Cortex-M4F,80 MHz |
+| STM32F746G-DISCO | Cortex-M7F,216 MHz |
 
-## 模擬範圍
+![實體邏輯分析儀視窗(圖中為示範波形)](docs/images/logic-analyzer.png)
 
-- **完整**:ARMv6-M 指令集、例外與 NVIC(優先權、巢狀、tail-chaining、PSP/MSP)、SysTick、HardFault/Lockup
-- **有行為**:RCC 時脈樹、GPIO、EXTI、SYSCFG、USART1/2、TIM1/3/6/14/15/16/17(計數、比較、PWM)、ADC(軟體觸發)、Flash 抹寫、IWDG、CRC、軟體重置
-- **尚未模擬**(會在「診斷」警告):DMA、SPI、I2C、RTC、WWDG、計時器輸入捕捉/中央對齊/從模式、ADC 硬體觸發與類比看門狗、Stop/Standby 低功耗
+## 建置與執行
 
-### 時序準確度
+需要 Visual Studio 2022(含 CMake 與 Ninja)與 Qt 6.8.3 (msvc2022_64)。Qt 預設位於 `D:\Qt`,裝在其他位置時請修改 `native\build_msvc.cmd`。
 
-指令週期採 Cortex-M0 技術手冊的數值,中斷進入為 16 週期。**沒有**模擬 Flash 等待週期與匯流排競爭,因此 48 MHz(1 wait state)下,真實晶片執行程式會比模擬器慢;計時器、SysTick、UART 的時間則不受影響。振盪器與 PLL 視為立即穩定。例外返回與 tail-chaining 的週期數是近似值。
+    native\build_msvc.cmd
+    build\native-msvc\mcusim-gui.exe
 
-## 開發
+只使用實體邏輯分析儀:
 
-```
-js/cpu.js      指令執行與例外        js/machine.js  記憶體、匯流排、排程、除錯
-js/periph.js   周邊                  js/disasm.js   反組譯
-js/loader.js   ELF / HEX / BIN       js/app.js      介面
-```
+    build\native-msvc\mcusim-gui.exe --la
 
-```
-python tools/build.py        編譯示範與測試韌體(自動尋找 STM32CubeIDE 的 GCC,或設 ARM_GCC)
-python tests/run_tests.py    核心測試
-python tests/ui_check.py     介面測試
-```
+操作方式、Keil 安裝、測試方法,以及與實體板的差異,見 [native/README.md](native/README.md)。
 
-測試需要 Python 套件 playwright(使用系統的 Edge)與主機 gcc。對照來源:objdump(反組譯)、主機 GCC 編譯的同一份程式(運算)、ST 官方 SVD(暫存器位址)。
+## 限制
+
+- 模擬結果不能取代實體板測試:F746 的週期數是近似值,USB、乙太網路、SD 卡等周邊尚未支援。
+- 實體邏輯分析儀的協定解析目前只以合成波形驗證過。
+
+## 網頁版
+
+較早的版本,只支援 STM32F030R8。用 Edge 或 Chrome 開啟 `index.html` 即可使用,說明見 [docs/web.md](docs/web.md)。
+
+## 授權
+
+Copyright © 2027 rickchen0983。**保留所有權利。** 未經書面同意,不得修改、散布或使用本專案的程式碼,詳見 [LICENSE](LICENSE)。
+
+`native/third_party/fx2lafw` 為 sigrok 專案的韌體,依其原本的 GPL / LGPL 條款授權,不受上述限制。

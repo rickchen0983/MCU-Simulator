@@ -1,0 +1,28 @@
+Copyright (c) 2027 rickchen0983. All rights reserved.
+
+本專案的原始碼、文件與圖片保留所有權利。未經著作權人事先書面同意,不得使用、
+複製、修改、合併、發布、散布、再授權或販售本專案的全部或任何部分。
+
+將本專案公開於 GitHub 僅供瀏覽,不構成任何授權;GitHub 服務條款賦予其他
+使用者在 GitHub 上檢視與 fork 的權利不在此限。
+
+第三方元件:native/third_party/ 內的檔案屬於其各自的著作權人,依該目錄所附的
+授權條款 (COPYING、COPYING.LESSER) 授權,不受本聲明限制。
+
+本軟體依「現狀」提供,不附任何明示或默示的擔保。
+
+----------------------------------------------------------------------
+
+The source code, documentation and images in this repository are proprietary.
+No permission is granted to use, copy, modify, merge, publish, distribute,
+sublicense or sell any part of them without prior written consent from the
+copyright holder.
+
+Publication on GitHub is for viewing only and grants no license, other than the
+rights to view and fork within GitHub that its Terms of Service give to users.
+
+Third-party components: files under native/third_party/ belong to their
+respective copyright holders and are licensed under the terms included in that
+directory (COPYING, COPYING.LESSER). This notice does not restrict them.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

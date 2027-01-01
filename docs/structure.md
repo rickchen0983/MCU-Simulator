@@ -28,7 +28,8 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `CMakeLists.txt` | **專案檔**,以 Qt Creator 開啟。新增 `.cpp`、`.ui` 時要加到這裡 |
+| `MCUSimulator.pro` | **專案檔**,以 Qt Creator 開啟,列出所有 `.cpp`、`.h`、`.ui` |
+| `CMakeLists.txt` | 命令列版、自動測試與 Visual Studio 建置使用;新增檔案時也要加到這裡 |
 | `CMakePresets.json` | Qt 與編譯器的路徑;Qt 不在 `D:\Qt` 時修改 |
 | `build_msvc.cmd` | 改以 Visual Studio 建置的指令碼(選用) |
 

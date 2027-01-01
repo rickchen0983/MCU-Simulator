@@ -57,20 +57,19 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
 
 ## 3. 以 Qt Creator 開啟與建置
 
-專案檔是 **`MCUSimulator\CMakeLists.txt`**(本專案使用 CMake,沒有 `.pro` 檔)。
+專案檔是 **`MCUSimulator\MCUSimulator.pro`**。
 
-1. 開啟 Qt Creator,選「檔案 → 開啟檔案或專案」,選擇 `MCUSimulator\CMakeLists.txt`。
-2. 出現 Configure Project 時,勾選 **MCU 模擬器 (Qt 6.8.3 MinGW)**,其他的不要勾,按 **Configure Project**。只有第一次需要。
-3. 點左下角的電腦圖示,把執行目標(Run)選為 **mcusim-gui**。預設的 `mcusim` 是沒有視窗的命令列版。
-4. 按 **Ctrl+B** 建置,按 **Ctrl+R** 執行。
+1. 開啟 Qt Creator,選「檔案 → 開啟檔案或專案」,選擇 `MCUSimulator\MCUSimulator.pro`。
+2. 出現 Configure Project 時,勾選 **Qt 6.8.3 MinGW 64-bit**,按 **Configure Project**。只有第一次需要。
+3. 按 **Ctrl+B** 建置,按 **Ctrl+R** 執行。
 
 ![在 Qt Creator 開啟專案](images/qtcreator.png)
 
 | 想做的事 | 做法 |
 |---|---|
-| 編輯畫面 | 在左側 `mcusim_gui` 底下點兩下 `.ui` 檔 |
-| 編輯程式 | 點兩下 `.cpp` 檔 |
-| 新增檔案 | 新增後加到 `MCUSimulator\CMakeLists.txt` |
+| 編輯畫面 | 展開左側專案樹的「表單 → gui」,點兩下 `.ui` 檔 |
+| 編輯程式 | 展開「源碼」,點兩下 `.cpp` 檔 |
+| 新增檔案 | 在專案樹上按右鍵選「加入新檔案」,會自動加進 `.pro`;再同樣加到 `CMakeLists.txt`(命令列建置與測試使用) |
 
 產生的程式在 `build\qt\mcusim-gui.exe`,所需的 DLL 會自動放在旁邊。各資料夾的用途見[資料夾說明](structure.md)。
 
@@ -132,8 +131,8 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
 
 | 現象 | 處理 |
 |---|---|
-| Configure Project 沒有「MCU 模擬器」選項 | 確認開啟的是 `MCUSimulator\CMakeLists.txt`,且 Qt 裝在 `D:\Qt`;否則修改 `MCUSimulator\CMakePresets.json` |
-| 執行後沒有出現視窗 | 執行目標選成 `mcusim`,依步驟 3 改選 `mcusim-gui` |
+| Configure Project 顯示「No suitable kits found」 | Qt Creator 還不認得編譯器(以 aqtinstall 安裝時會這樣,官方安裝程式會自動登記)。到「偏好設定 → Kits」新增:Qt 版本選 `D:\Qt\6.8.3\mingw_64\bin\qmake.exe`,編譯器選 `D:\Qt\Tools\mingw1310_64\bin\g++.exe`。也可以改開 `MCUSimulator\CMakeLists.txt`,選「MCU 模擬器 (Qt 6.8.3 MinGW)」 |
+| 執行後沒有出現視窗 | 開啟的是 `CMakeLists.txt` 時,執行目標預設為命令列版 `mcusim`,點左下角的電腦圖示改選 `mcusim-gui` |
 | `cannot open output file mcusim-gui.exe` | 模擬器還開著,關閉後再建置 |
 | 建置成功,但沒有 `mcusim-gui.exe` | 找不到 Qt,只建置了命令列版。修正路徑後刪除 `build\qt` 再建置 |
 | `keil\build.cmd` 顯示找不到指定的路徑 | Visual Studio 不在預設位置,依步驟 4 修改路徑 |

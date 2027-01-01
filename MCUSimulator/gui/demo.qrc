@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file>demo.elf</file>
+        <file>demo_l476.elf</file>
+        <file>demo_f746.elf</file>
+    </qresource>
+</RCC>

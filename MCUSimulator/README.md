@@ -33,7 +33,7 @@
 
 ## 建置與執行
 
-以 Qt Creator 開啟 `MCUSimulator\CMakeLists.txt` 建置,步驟見[環境安裝](../docs/setup.md#3-以-qt-creator-開啟與建置)。產生的程式:
+以 Qt Creator 開啟 `MCUSimulator\MCUSimulator.pro` 建置,步驟見[環境安裝](../docs/setup.md#3-以-qt-creator-開啟與建置)。命令列版 `mcusim.exe` 由 `CMakeLists.txt` 建置。產生的程式:
 
     build\qt\mcusim-gui.exe [韌體]
     build\qt\mcusim.exe MCUSimulator\gui\demo.elf --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd

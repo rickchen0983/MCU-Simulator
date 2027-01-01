@@ -27,8 +27,8 @@
 
        git clone https://github.com/rickchen0983/MCU-Simulator.git
 
-3. 以 Qt Creator 開啟專案檔 **`MCUSimulator/CMakeLists.txt`**,選擇 **MCU 模擬器 (Qt 6.8.3 MinGW)**。
-4. 執行目標選 **mcusim-gui**,按 Ctrl+B 建置、Ctrl+R 執行。
+3. 以 Qt Creator 開啟專案檔 **`MCUSimulator/MCUSimulator.pro`**,勾選 **Qt 6.8.3 MinGW 64-bit**,按 Configure Project。
+4. 按 Ctrl+B 建置、Ctrl+R 執行。
 5. 在模擬器按「執行」(F5),示範韌體的 LED 開始閃爍。
 
 ## 資料夾

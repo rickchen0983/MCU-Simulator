@@ -49,23 +49,25 @@
 #define ADC_CCR    REG(0x40012304)
 
 #define LTDC 0x40016800u
-/* LTDC 暫存器(名稱與 ST 參考手冊相同;L1 為第 1 圖層) */
-#define LTDC_SSCR     REG(LTDC + 0x08)    /* 同步訊號寬度 */
-#define LTDC_BPCR     REG(LTDC + 0x0C)    /* 後沿 */
-#define LTDC_AWCR     REG(LTDC + 0x10)    /* 有效畫面 */
-#define LTDC_TWCR     REG(LTDC + 0x14)    /* 一列與一張畫面的總長度 */
-#define LTDC_GCR      REG(LTDC + 0x18)    /* 總開關 */
-#define LTDC_SRCR     REG(LTDC + 0x24)    /* 讓圖層設定生效 */
-#define LTDC_L1CR     REG(LTDC + 0x84)    /* 圖層開關 */
-#define LTDC_L1WHPCR  REG(LTDC + 0x88)    /* 圖層水平範圍 */
-#define LTDC_L1WVPCR  REG(LTDC + 0x8C)    /* 圖層垂直範圍 */
-#define LTDC_L1PFCR   REG(LTDC + 0x94)    /* 像素格式 */
-#define LTDC_L1CACR   REG(LTDC + 0x98)    /* 不透明度 */
-#define LTDC_L1BFCR   REG(LTDC + 0xA0)    /* 混色方式 */
-#define LTDC_L1CFBAR  REG(LTDC + 0xAC)    /* framebuffer 的位址 */
-#define LTDC_L1CFBLR  REG(LTDC + 0xB0)    /* 一列的位元組數 */
-#define LTDC_L1CFBLNR REG(LTDC + 0xB4)    /* 列數 */
-#define LTDC_L1CLUTWR REG(LTDC + 0xC4)    /* 顏色表 */
+/* LTDC(螢幕控制器)的暫存器。
+ * 暫存器本身的位址固定在晶片裡,不能改;能改的是寫進去的內容。
+ * L1 = Layer 1,第 1 圖層 */
+#define LTDC_SSCR     REG(LTDC + 0x08)          /* 同步訊號寬度 */
+#define LTDC_BPCR     REG(LTDC + 0x0C)          /* 同步訊號 + 後沿 */
+#define LTDC_AWCR     REG(LTDC + 0x10)          /* 同步訊號 + 後沿 + 有效畫面 */
+#define LTDC_TWCR     REG(LTDC + 0x14)          /* 一列與一張畫面的總長度 */
+#define LTDC_GCR      REG(LTDC + 0x18)          /* 位元 0:LTDC 總開關 */
+#define LTDC_SRCR     REG(LTDC + 0x24)          /* 寫 1:讓圖層的新設定立即生效 */
+#define LTDC_L1CR     REG(LTDC + 0x84)          /* 位元 0:圖層開關,位元 4:使用顏色表 */
+#define LTDC_L1WHPCR  REG(LTDC + 0x88)          /* 圖層的左右邊界 */
+#define LTDC_L1WVPCR  REG(LTDC + 0x8C)          /* 圖層的上下邊界 */
+#define LTDC_L1PFCR   REG(LTDC + 0x94)          /* 每個像素用什麼格式存放 */
+#define LTDC_L1CACR   REG(LTDC + 0x98)          /* 不透明度,255 = 完全不透明 */
+#define LTDC_L1BFCR   REG(LTDC + 0xA0)          /* 與背景混色的方式 */
+#define LTDC_L1CFBAR  REG(LTDC + 0xAC)          /* 像素資料的起始位址:LTDC 從這裡開始讀 */
+#define LTDC_L1CFBLR  REG(LTDC + 0xB0)          /* 一列有幾個位元組 */
+#define LTDC_L1CFBLNR REG(LTDC + 0xB4)          /* 共有幾列 */
+#define LTDC_L1CLUTWR REG(LTDC + 0xC4)          /* 顏色表:幾號色是什麼顏色 */
 
 /* ---------------------------------------------------------------- 畫面 */
 #define W 480
@@ -83,8 +85,13 @@ static const uint32_t palette[8] = {
     0x101820, 0xFFFFFF, 0xE53935, 0xFDD835, 0x43A047, 0x1E88E5, 0x8E24AA, 0x37474F,
 };
 
-/* 每個像素一個位元組(色號)。CPU 用 fill() 寫入,LTDC 硬體持續讀取並送到螢幕。
- * .framebuffer 在 stm32f746.ld 中固定放在 LTDC 讀得到的 SRAM,放錯位置會編譯失敗 */
+/* framebuffer:整個螢幕的像素資料,一個位元組是一個點的色號(palette 的第幾個)。
+ * 螢幕上 (x, y) 的點就是 fb[y * W + x]。
+ *
+ *   CPU 執行 fill() 寫入 fb → LTDC 硬體不斷重複讀取 fb → 螢幕
+ *
+ * 位址由連結器在編譯時決定,程式裡一律用名字 fb,不寫死數字。
+ * .framebuffer 這個標籤讓 stm32f746.ld 把它放在 LTDC 讀得到的 SRAM,放錯位置會編譯失敗 */
 static uint8_t fb[W * H] __attribute__((section(".framebuffer"), aligned(64)));
 
 /* 把一個矩形填成同一個顏色。所有繪圖最後都由這裡寫入 framebuffer */
@@ -222,34 +229,47 @@ static void lcdPinsInit(void)
     put('K', 3, 1);
 }
 
-/* 設定並啟動 LTDC。之後由硬體自己重複讀取 fb,不需要再呼叫 */
+/* 設定並啟動 LTDC。只在開機時執行一次,之後由硬體自己不斷讀取 fb 並送到螢幕 */
 static void lcdInit(void)
 {
     lcdPinsInit();
 
-    /* 掃描時序:左上角的有效像素在 (41+13, 10+2) */
+    /* 1. 掃描時序(高 16 位元 = 水平,低 16 位元 = 垂直)。
+     *    每個值都是從頭累加再減 1:
+     *    水平:同步 41、後沿 13、畫面 480、前沿 32,一列共 566 個時脈
+     *    垂直:同步 10、後沿  2、畫面 272、前沿  2,一張共 286 列 */
     LTDC_SSCR = 40 << 16 | 9;
     LTDC_BPCR = 53 << 16 | 11;
     LTDC_AWCR = 533 << 16 | 283;
     LTDC_TWCR = 565 << 16 | 285;
 
-    /* 圖層 1:佔滿整個畫面,像素格式 5 = 每點 8 位元色號 */
+    /* 2. 圖層 1 在螢幕上的範圍(高 16 位元 = 結束,低 16 位元 = 開始):佔滿整個畫面 */
     LTDC_L1WHPCR = 533 << 16 | 54;
     LTDC_L1WVPCR = 283 << 16 | 12;
-    LTDC_L1PFCR = 5;
-    LTDC_L1CACR = 255;
-    LTDC_L1BFCR = 4 << 8 | 5;
+
+    /* 3. 告訴 LTDC 去哪裡讀像素。
+     *    這裡填的是 fb 目前的位址;fb 的位置若因重新編譯而改變,填入的值會跟著變 */
     LTDC_L1CFBAR = (uint32_t)fb;
-    LTDC_L1CFBLR = W << 16 | (W + 3);
-    LTDC_L1CFBLNR = H;
+
+    /* 4. 告訴 LTDC 怎麼讀 */
+    LTDC_L1PFCR = 5;                            /* 5 = L8:每個點 1 個位元組,內容是色號 */
+    LTDC_L1CFBLR = W << 16 | (W + 3);           /* 高:到下一列要前進幾個位元組;低:一列的位元組數 + 3(硬體規定) */
+    LTDC_L1CFBLNR = H;                          /* 讀幾列 */
+
+    /* 5. 顏色表:把色號換成實際的紅綠藍 */
     for (uint32_t i = 0; i < 8; i++)
     {
-        LTDC_L1CLUTWR = i << 24 | palette[i];
+        LTDC_L1CLUTWR = i << 24 | palette[i];   /* 高 8 位元 = 色號,低 24 位元 = 0xRRGGBB */
     }
 
-    LTDC_L1CR = 1 | 1 << 4;                     /* 開啟圖層與顏色表 */
-    LTDC_SRCR = 1;
-    LTDC_GCR |= 1;                              /* 啟動 LTDC */
+    /* 6. 混色:完全不透明,直接蓋過背景 */
+    LTDC_L1CACR = 255;
+    LTDC_L1BFCR = 4 << 8 | 5;
+
+    /* 7. 啟動 */
+    LTDC_L1CR = 1 | 1 << 4;                     /* 開啟圖層 1,並使用顏色表 */
+    LTDC_SRCR = 1;                              /* 圖層的設定要寫這行才會生效 */
+    LTDC_GCR |= 1;                              /* 打開 LTDC:從這一刻起硬體開始自己讀 fb */
 }
 
 static void uart1Init(void)

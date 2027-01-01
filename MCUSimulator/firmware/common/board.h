@@ -1,7 +1,11 @@
 /* 示範程式共用:暫存器存取與腳位設定(L4 與 F7 的 GPIO、USART、SysTick 配置相同)。 */
 #pragma once
 #include <stdint.h>
+
+/* 存取位址 a 的 32 位元暫存器,可讀可寫,例如 REG(0x400168AC) = 5;
+ * volatile:內容可能被硬體改變,編譯器每次都要真的去讀寫 */
 #define REG(a) (*(volatile uint32_t *)(a))
+
 #if defined(STM32L476)
 #define GPIO(p) (0x48000000u + ((p) - 'A') * 0x400u)
 #elif defined(STM32F746)

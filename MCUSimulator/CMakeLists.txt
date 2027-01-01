@@ -53,6 +53,7 @@ if(Qt6_FOUND)
     gui/simulator.h gui/simulator.cpp
     gui/boards.h gui/boards.cpp
     gui/boardview.h gui/boardview.cpp
+    gui/pinuse.h gui/pinuse.cpp
     gui/logicview.h gui/logicview.cpp
     gui/mainwindow.h gui/mainwindow.cpp
     gui/keilserver.h gui/keilserver.cpp

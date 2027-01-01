@@ -15,10 +15,12 @@ struct Ink {
     QPainter& p; QFont f; QColor outside;
     static inline const QColor dark{"#26323a"}, silk{"#8a97a0"}, body{"#20262a"}, pale{"#d7dde0"};
     void text(QRectF r, int al, const QString& s, double h, const QColor& c, bool bold = false);
+    double textWidth(const QString& s, double h, bool bold = false) const;
     void chip(QPointF c, double size, const QString& a, const QString& b, double angle = 0);
 };
 struct BoardDef {
     std::string id; QRectF world, analyzer;
+    QRectF legend;                              // 腳位顏色說明的位置
     std::vector<BoardPin> pins;
     struct Button { QPolygonF area; PinId pin; Level active, idle; QString label; QRectF labelAt; QColor color; bool round; };
     std::vector<Button> buttons;

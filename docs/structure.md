@@ -44,6 +44,7 @@
 | `wavepanel` `.ui` `.h` `.cpp` | 波形工具列與協定設定,主視窗與實體 LA 視窗共用 |
 | `framespanel` `.ui` `.h` `.cpp` | 協定解析清單與搜尋,兩個視窗共用 |
 | `lawindow` `.ui` `.h` `.cpp` | 實體 LA 視窗:擷取、觸發、量測、存檔 |
+| `pinuse` `.h` `.cpp` | 判斷腳位被設定成什麼用途,以及各用途的顏色 |
 | `boardview` `.h` `.cpp` | 繪製板子圖,處理滑鼠接線、按鍵與觸控 |
 | `boards` `.h` `.cpp` | 每塊板子的腳位、LED、按鍵位置 |
 | `logicview` `.h` `.cpp` | 繪製波形、游標與解碼結果 |
@@ -109,6 +110,7 @@
 | 調整按鈕位置、文字 | `MCUSimulator/gui/*.ui` |
 | 改變按鈕的動作 | 與 `.ui` 同名的 `.cpp` |
 | 改板子圖或腳位位置 | `MCUSimulator/gui/boards.cpp` |
+| 改腳位的顏色、用途名稱 | `MCUSimulator/gui/pinuse.cpp` |
 | 改波形的顏色或畫法 | `MCUSimulator/gui/logicview.cpp` |
 | 新增協定解碼 | `MCUSimulator/core/trace.cpp`、`MCUSimulator/gui/wavepanel.cpp` |
 | 周邊的行為與實體板不同 | `MCUSimulator/core/periph.cpp`(F030)或 `periph_stm32.cpp` |

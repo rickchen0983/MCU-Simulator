@@ -1,6 +1,7 @@
 #include "boardview.h"
 #include "stm32big.h"
 #include <QContextMenuEvent>
+#include <QMap>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainterPath>
@@ -44,10 +45,10 @@ void BoardView::refresh() {
             if (!d->pins[i].id) continue;
             const auto [po, n] = *d->pins[i].id; Gpio& g = *m.gpio[size_t(po)];
             Live& l = live[i];
-            l.mode = g.mode(n); l.level = m.pinLevel(po, n);
+            const int mode = g.mode(n); l.use = pinUse(m, *d->pins[i].id); l.level = m.pinLevel(po, n);
             static const char* modes[] = {"輸入", "輸出", "複用功能", "類比"};
-            l.detail = QString::fromUtf8(modes[l.mode]);
-            if (l.mode == 2) { if (const PinFunction* f = m.function(po, n)) l.detail += " " + QString::fromStdString(functionName(*f)); else l.detail += QStringLiteral(" AF%1").arg(g.af(n)); }
+            l.detail = QString::fromUtf8(modes[mode]);
+            if (mode == 2) { if (const PinFunction* f = m.function(po, n)) l.detail += " " + QString::fromStdString(functionName(*f)); else l.detail += QStringLiteral(" AF%1").arg(g.af(n)); }
             if (g.ext[size_t(n)] != Level::Z) l.detail += g.ext[size_t(n)] == Level::High ? ",外部接 1" : ",外部接 0";
         }
         for (size_t i = 0; i < duty.size(); i++) duty[i] = pinDuty(m, d->leds[i].pin.port, d->leds[i].pin.pin);
@@ -97,6 +98,131 @@ void BoardView::paintGlass(Ink& k) const {
     }
     for (int i = 0; i < 4; i++) { p.setBrush(glassOn && (bars >> i & 1) ? lit : off); p.setPen(Qt::NoPen); p.drawRect(QRectF(g.right() - 3.1, g.bottom() - 3.4 - i * 2.4, 2, 1.4)); }
 }
+// ---------------------------------------------------------------- 排針、腳位與顏色說明
+namespace {
+const QString OnBoard = QStringLiteral("板上訊號");      // 沒有排針、只畫成圓點的訊號
+constexpr double PinRadius = .9;
+
+/// 腳位用途的文字顏色:比圓點深,在淺色底上才看得清楚
+QColor useTextColor(PinKind kind) { return kindColor(kind).darker(145); }
+}
+
+bool BoardView::isStrong(size_t i) const {
+    const BoardPin& pin = d->pins[i];
+    return pin.id && (int(i) == hoverPin || sim->channelOf(*pin.id) >= 0);
+}
+
+/// Nucleo 的同一腳位常同時接到 Arduino 與 morpho 排針;只在 Arduino 那一側標註,避免擠在一起
+bool BoardView::useShownElsewhere(const BoardPin& pin) const {
+    auto isMorpho = [](const QString& connector) { return connector == "CN7" || connector == "CN10"; };
+    if (d->id != "nucleo-f030" || !isMorpho(pin.connector)) return false;
+    for (const BoardPin& other : d->pins)
+        if (other.id == pin.id && !isMorpho(other.connector)) return true;
+    return false;
+}
+
+void BoardView::paintConnectors(Ink& k) const {
+    QMap<QString, QRectF> areas;
+    for (const BoardPin& pin : d->pins) {
+        const QRectF spot(pin.pos, QSizeF(.001, .001));
+        QRectF& area = areas[pin.connector];
+        area = area.isNull() ? spot : area.united(spot);
+    }
+    for (auto it = areas.cbegin(); it != areas.cend(); ++it) {
+        if (it.key() == OnBoard) continue;
+        const QRectF area = it.value();
+        k.p.setPen(Qt::NoPen); k.p.setBrush(Ink::body);
+        k.p.drawRect(area.adjusted(-1.27, -1.27, 1.27, 1.27));
+        const bool vertical = area.height() >= area.width();
+        if (vertical) k.text({area.center().x() - 5, area.top() - 3.9, 10, 2.5}, Qt::AlignCenter, it.key(), 1.7, Ink::silk);
+    }
+}
+
+void BoardView::paintPinTexts(Ink& k) const {
+    for (size_t i = 0; i < d->pins.size(); i++) {
+        if (d->pins[i].side == Qt::AlignTop) paintRowPinText(k, i);
+        else paintSidePinText(k, i);
+    }
+}
+
+/// 圓點:填色 = 電位與用途,外框 = 接上的探針
+void BoardView::paintPinDot(QPainter& p, size_t i) const {
+    const BoardPin& pin = d->pins[i];
+    const bool onBoard = pin.connector == OnBoard;
+    const int channel = pin.id ? sim->channelOf(*pin.id) : -1;
+
+    QPen border = onBoard ? QPen(Ink::silk, .2) : QPen(Qt::NoPen);
+    if (channel >= 0) border = QPen(Simulator::color(channel), .55);
+    else if (isStrong(i)) border = QPen(onBoard ? Ink::dark : QColor(Qt::white), .35);
+
+    const QColor power("#4a545a");
+    p.setPen(border); p.setBrush(pin.id ? pinColor(live[i].use, live[i].level) : power);
+    p.drawEllipse(pin.pos, PinRadius, PinRadius);
+}
+
+void BoardView::paintRowPinText(Ink& k, size_t i) const {
+    const BoardPin& pin = d->pins[i];
+    const QColor color = pin.id ? Ink::dark : Ink::silk;
+    auto line = [&](double dy, const QString& s, double size, const QColor& c, bool bold) {
+        k.text({pin.pos.x() - 5, pin.pos.y() + dy, 10, 2.4}, Qt::AlignCenter, s, size, c, bold);
+    };
+    line(-3.9, pin.label, 1.6, color, isStrong(i));
+    line(1.3, pin.sub, 1.6, color, isStrong(i));
+    if (!pin.id) return;
+
+    // 排針間距小,「I2C3 SDA」拆成兩行;板上訊號間距大,寫成一行
+    const PinUse& use = live[i].use;
+    const QStringList lines = pin.connector == OnBoard ? QStringList{use.text} : use.text.split(' ');
+    for (int n = 0; n < lines.size(); n++) line(3.2 + n * 1.7, lines[n], 1.4, useTextColor(use.kind), true);
+}
+
+void BoardView::paintSidePinText(Ink& k, size_t i) const {
+    const BoardPin& pin = d->pins[i];
+    const bool left = pin.side == Qt::AlignLeft, onBoard = pin.connector == OnBoard;
+    const bool outside = (pin.connector == "CN7" && left) || (pin.connector == "CN10" && !left);     // 標籤在板子外面
+    const double gap = outside ? 2.9 : 1.7, size = 1.75;
+    const QString label = onBoard ? pin.label + " " + pin.sub : pin.label;
+    const Qt::Alignment align = (left ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter;
+    auto text = [&](double distance, double dy, const QString& s, double h, const QColor& c, bool bold) {
+        const double x = left ? pin.pos.x() - distance - 20 : pin.pos.x() + distance;
+        k.text({x, pin.pos.y() - 1.25 + dy, 20, 2.5}, align, s, h, c, bold);
+    };
+
+    text(gap, onBoard ? -.7 : 0, label, size, !pin.id ? Ink::silk : outside ? k.outside : Ink::dark, isStrong(i));
+    if (!pin.id || useShownElsewhere(pin)) return;
+
+    const PinUse& use = live[i].use;
+    const bool darkTheme = k.outside.lightness() > 128;
+    const QColor color = outside && darkTheme ? kindColor(use.kind) : useTextColor(use.kind);
+    if (onBoard) text(gap, 1.15, use.text, 1.4, color, true);
+    else text(gap + k.textWidth(label, size, isStrong(i)) + .8, 0, use.text, 1.4, color, true);
+}
+
+void BoardView::paintLegend(Ink& k) const {
+    const QRectF area = d->legend;
+    k.p.setPen(QPen(Ink::silk, .25)); k.p.setBrush(QColor("#f6f8f9"));
+    k.p.drawRoundedRect(area, 1.2, 1.2);
+
+    double y = area.top() + 2;
+    auto title = [&](const QString& s) {
+        k.text({area.left() + 1.4, y - 1.3, area.width() - 2, 2.6}, Qt::AlignLeft | Qt::AlignVCenter, s, 1.75, Ink::dark, true);
+        y += 2.9;
+    };
+    auto row = [&](const QColor& color, const QString& name) {
+        k.p.setPen(QPen(Ink::silk, .2)); k.p.setBrush(color);
+        k.p.drawEllipse(QPointF(area.left() + 2.6, y), PinRadius, PinRadius);
+        k.text({area.left() + 4.6, y - 1.3, area.width() - 5, 2.6}, Qt::AlignLeft | Qt::AlignVCenter, name, 1.7, Ink::dark);
+        y += 2.8;
+    };
+    title("有電 (1):依用途");
+    for (const PinKindStyle& style : pinKindStyles()) row(style.color, style.name);
+    y += .6;
+    title("其他狀態");
+    row(PinStateColor::Low, "沒電 (0)");
+    row(PinStateColor::Floating, "浮接");
+    row(PinStateColor::Analog, "類比");
+}
+
 void BoardView::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing); p.setRenderHint(QPainter::SmoothPixmapTransform);
@@ -131,32 +257,9 @@ void BoardView::paintEvent(QPaintEvent*) {
         text(right ? QRectF(l.pos.x() - 15.5, l.pos.y() - 1.3, 13, 2.6) : d->screen.isNull() ? QRectF(l.pos.x() - 15, l.pos.y() - 1.3, 13, 2.6) : QRectF(l.pos.x() + 2, l.pos.y() - 1.3, 13, 2.6), (d->screen.isNull() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter, l.label, 1.9, ink);
     }
 
-    // 排針
-    QStringList cns; for (const auto& b : d->pins) if (!cns.contains(b.connector)) cns << b.connector;
-    for (const QString& cn : cns) {
-        QRectF r; for (const auto& b : d->pins) if (b.connector == cn) { const QRectF q(b.pos, QSizeF(.001, .001)); r = r.isNull() ? q : r.united(q); }
-        const bool pads = cn == "板上訊號", flat = r.width() > r.height();
-        if (!pads) { p.setPen(Qt::NoPen); p.setBrush(Ink::body); p.drawRect(r.adjusted(-1.27, -1.27, 1.27, 1.27)); }
-        if (!pads && !flat) text({r.center().x() - 5, r.top() - 3.9, 10, 2.5}, Qt::AlignCenter, cn, 1.7, silk);
-    }
-    for (size_t i = 0; i < d->pins.size(); i++) {
-        const auto& b = d->pins[i];
-        const int ch = b.id ? sim->channelOf(*b.id) : -1; const bool hot = int(i) == hoverPin && b.id;
-        QColor c("#5b666d");
-        if (b.id) c = live[i].mode == 3 ? QColor("#7f6bb0") : live[i].level == Level::High ? QColor("#41d06f") : live[i].level == Level::Low ? QColor("#d9c37a") : QColor("#a8b1b6");
-        const bool pad = b.connector == "板上訊號";
-        p.setPen(ch >= 0 ? QPen(Simulator::color(ch), 0.55) : hot ? QPen(pad ? ink : QColor(Qt::white), 0.35) : pad ? QPen(silk, .2) : QPen(Qt::NoPen)); p.setBrush(c);
-        p.drawEllipse(b.pos, .8, .8);
-        const bool strong = ch >= 0 || hot; const QColor tc = b.id ? ink : silk;
-        if (b.side == Qt::AlignTop) {
-            text({b.pos.x() - 5, b.pos.y() - 3.9, 10, 2.4}, Qt::AlignCenter, b.label, 1.6, tc, strong); text({b.pos.x() - 5, b.pos.y() + 1.5, 10, 2.4}, Qt::AlignCenter, b.sub, 1.6, tc, strong);
-            continue;
-        }
-        const bool left = b.side == Qt::AlignLeft, off = (b.connector == "CN7" && left) || (b.connector == "CN10" && !left);
-        const double gap = off ? 2.9 : 1.7;
-        text(left ? QRectF(b.pos.x() - gap - 15, b.pos.y() - 1.25, 15, 2.5) : QRectF(b.pos.x() + gap, b.pos.y() - 1.25, 15, 2.5),
-             (left ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter, pad ? b.label + " " + b.sub : b.label, 1.75, !b.id ? silk : off ? k.outside : ink, strong);
-    }
+    paintConnectors(k);
+    for (size_t i = 0; i < d->pins.size(); i++) paintPinDot(p, i);
+    paintLegend(k);
 
     // 邏輯分析儀
     const QRectF kLa = d->analyzer;
@@ -176,6 +279,7 @@ void BoardView::paintEvent(QPaintEvent*) {
         if (best) drawWire(p, chPos(c), best->pos, Simulator::color(c), false);
     }
     if (dragCh >= 0) drawWire(p, chPos(dragCh), hoverPin >= 0 ? d->pins[size_t(hoverPin)].pos : dragPos, Simulator::color(dragCh), true);
+    paintPinTexts(k);                                              // 最後才寫字,不會被接線蓋住
 }
 
 void BoardView::setButton(int i) {

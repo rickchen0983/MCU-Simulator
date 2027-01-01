@@ -1,6 +1,7 @@
 // 板子示意圖與邏輯分析儀接線。座標單位為 mm。
 #pragma once
 #include "boards.h"
+#include "pinuse.h"
 #include <QImage>
 #include <QWidget>
 
@@ -28,7 +29,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent*) override;
     void leaveEvent(QEvent*) override;
 private:
-    struct Live { Level level = Level::Z; int mode = 0; QString detail; };
+    struct Live { Level level = Level::Z; PinUse use; QString detail; };
     Simulator* sim = nullptr;
     const BoardDef* d = nullptr; std::vector<Live> live;
     std::vector<double> duty; std::array<u16, 6> digits{}; int bars = 0; bool glassOn = false, screenOn = false, touching = false; QImage screen;
@@ -40,6 +41,14 @@ private:
     void setBoard(); void setButton(int i); int buttonAt(QPointF mm) const;
     void touch(QPointF mm, bool down);
     void paintGlass(Ink& k) const;
+    void paintConnectors(Ink& k) const;
+    void paintPinTexts(Ink& k) const;
+    void paintPinDot(QPainter& p, size_t i) const;
+    void paintRowPinText(Ink& k, size_t i) const;       // 橫排:文字在腳位上下
+    void paintSidePinText(Ink& k, size_t i) const;      // 直排:文字在腳位左右
+    void paintLegend(Ink& k) const;
+    bool isStrong(size_t i) const;                      // 已接探針或滑鼠指著
+    bool useShownElsewhere(const BoardPin& pin) const;
     QString describe(int i) const;
     void drawWire(QPainter& p, QPointF from, QPointF to, const QColor& c, bool dashed) const;
 };

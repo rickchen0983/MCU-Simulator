@@ -31,6 +31,7 @@ SOURCES += \
     gui/logicview.cpp \
     gui/main.cpp \
     gui/mainwindow.cpp \
+    gui/pinuse.cpp \
     gui/realla.cpp \
     gui/simulator.cpp \
     gui/wavepanel.cpp
@@ -43,6 +44,7 @@ HEADERS += \
     gui/lawindow.h \
     gui/logicview.h \
     gui/mainwindow.h \
+    gui/pinuse.h \
     gui/realla.h \
     gui/simulator.h \
     gui/wavepanel.h

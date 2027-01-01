@@ -6,6 +6,11 @@ void Ink::text(QRectF r, int al, const QString& s, double h, const QColor& c, bo
     f.setPixelSize(10); f.setBold(bold); p.setFont(f); p.setPen(c);
     p.drawText(QRectF(0, 0, r.width() / k, r.height() / k), al | Qt::TextDontClip, s); p.restore();
 }
+double Ink::textWidth(const QString& s, double h, bool bold) const {
+    QFont font = f;
+    font.setPixelSize(10); font.setBold(bold);
+    return QFontMetricsF(font).horizontalAdvance(s) * h / 10;
+}
 void Ink::chip(QPointF c, double s, const QString& a, const QString& b, double angle) {
     p.save(); p.translate(c); p.rotate(angle); p.setPen(QPen(QColor("#9aa4aa"), 0.3));
     const int n = int(s * 1.5); const double h = s / 2 + 1;
@@ -34,7 +39,7 @@ BoardDef nucleo() {
     static const Ard cn5[] = {{"D15", "PB8"}, {"D14", "PB9"}, {"AREF", ""}, {"GND", ""}, {"D13", "PA5"}, {"D12", "PA6"}, {"D11", "PA7"}, {"D10", "PB6"}, {"D9", "PC7"}, {"D8", "PA9"}};
     static const Ard cn9[] = {{"D7", "PA8"}, {"D6", "PB10"}, {"D5", "PB4"}, {"D4", "PB5"}, {"D3", "PB3"}, {"D2", "PA10"}, {"D1", "PA2"}, {"D0", "PA3"}};
     BoardDef b; auto& v = b.pins;
-    b.id = "nucleo-f030"; b.world = {-9, -2, 122, 87}; b.analyzer = {91, 20, 20, 46};
+    b.id = "nucleo-f030"; b.world = {-14, -2, 127, 87}; b.legend = {91, -1, 20, 37}; b.analyzer = {91, 38, 20, 46};
     const double y0 = 33;
     for (int i = 0; i < 38; i++) {
         const double y = y0 + (i / 2) * Pitch; const bool odd = i % 2 == 0;
@@ -42,10 +47,10 @@ BoardDef nucleo() {
         v.push_back({cn10[i], pid(cn10[i]), {odd ? 64.86 : 67.4, y}, odd ? Qt::AlignLeft : Qt::AlignRight, "CN10", i + 1, {}});
     }
     auto ard = [&](const Ard* a, int n, const char* cn, double x, double y, Qt::Alignment s) { for (int i = 0; i < n; i++) v.push_back({a[i].d, pid(a[i].p), {x, y + i * Pitch}, s, cn, i + 1, {}}); };
-    ard(cn6, 8, "CN6", 15.4, y0 + 1.9, Qt::AlignRight); ard(cn8, 6, "CN8", 15.4, y0 + 25.2, Qt::AlignRight);
-    ard(cn5, 10, "CN5", 54.6, y0 - 1.5, Qt::AlignLeft); ard(cn9, 8, "CN9", 54.6, y0 + 26.5, Qt::AlignLeft);
+    ard(cn6, 8, "CN6", 18.4, y0 + 1.9, Qt::AlignRight); ard(cn8, 6, "CN8", 18.4, y0 + 25.2, Qt::AlignRight);
+    ard(cn5, 10, "CN5", 51.6, y0 - 1.5, Qt::AlignLeft); ard(cn9, 8, "CN9", 51.6, y0 + 26.5, Qt::AlignLeft);
     b.buttons = {{box(24, 28.5, 6, 6), P("PC13"), Level::Low, Level::High, "B1 (PC13)", {20, 25.5, 14, 2.6}, QColor("#2f74d0"), true}};
-    b.reset = {40, 28.5, 6, 6};
+    b.reset = {34, 28.5, 6, 6};
     b.leds = {{{42, 22.8}, P("PA5"), QColor("#2fd35f"), "LD2 (PA5)"}};
     b.demoProbes = {P("PA5"), P("PA6"), P("PA2")};
     b.paint = [](Ink& k) {
@@ -55,7 +60,7 @@ BoardDef nucleo() {
         k.p.setBrush(Ink::body); k.p.setPen(Qt::NoPen); k.p.drawRoundedRect(QRectF(31, 10.5, 8, 8), .4, .4);
         k.text({3, 4, 24, 4}, Qt::AlignLeft, "NUCLEO-F030R8", 2.6, Ink::dark, true);
         k.text({3, 8, 24, 3}, Qt::AlignLeft, "示意圖,比例與實物略有不同", 1.7, Ink::silk);
-        k.chip({35, 53}, 10.4, "STM32", "F030R8", 45);
+        k.chip({33, 53}, 9, "STM32", "F030R8", 45);
     };
     return b;
 }
@@ -65,7 +70,7 @@ BoardDef l476() {
     static const char* p1[] = {"3V3", "GND", "2V5", "GND", "3V", "BOOT0", "PB3", "PB2", "PE8", "PA0", "PA5", "PA1", "PA2", "PA3", "PB6", "PB7", "PD0", "NC", "GND", "GND"};
     static const char* p2[] = {"5V_U", "GND", "5V_I", "VUSB", "5V", "GND", "PC14", "PC15", "PH0", "PH1", "NRST", "GND", "PE11", "PE10", "PE12", "PE13", "PE14", "PE15", "GND", "GND"};
     static const char* in[][2] = {{"PD5", "VCP TX"}, {"PD6", "VCP RX"}, {"PD1", "SPI2 SCK"}, {"PD3", "SPI2 MISO"}, {"PD4", "SPI2 MOSI"}, {"PD7", "陀螺儀 CS"}, {"PE0", "加速度 CS"}, {"PC0", "磁力計 CS"}, {"PB10", "I2C2 SCL"}, {"PB11", "I2C2 SDA"}};
-    BoardDef b; b.id = "l476g-disco"; b.world = {-9, -2, 122, 87}; b.analyzer = {91, 24, 20, 46};
+    BoardDef b; b.id = "l476g-disco"; b.world = {-9, -2, 122, 87}; b.legend = {91, -1, 20, 37}; b.analyzer = {91, 38, 20, 46};
     for (int i = 0; i < 20; i++) {
         b.pins.push_back({p1[i], pid(p1[i]), {3, 31 + i * Pitch}, Qt::AlignRight, "P1", i + 1, {}});
         b.pins.push_back({p2[i], pid(p2[i]), {59, 31 + i * Pitch}, Qt::AlignLeft, "P2", i + 1, {}});
@@ -73,7 +78,7 @@ BoardDef l476() {
     for (int i = 0; i < 10; i++) b.pins.push_back({in[i][0], pid(in[i][0]), {81.5, 36 + i * 4.0}, Qt::AlignLeft, "板上訊號", i + 1, QString::fromUtf8(in[i][1])});
     b.glass = {10, 11.5, 42, 14};
     // 搖桿:中心與四個方向
-    const QPointF c(41, 62); const double r = 2.6, R = 7.2;
+    const QPointF c(39, 62); const double r = 2.6, R = 7.2;
     auto arm = [&](double ang) { QPolygonF q; for (auto [d, a] : {std::pair{r, -45.0}, {R, -38.0}, {R, 38.0}, {r, 45.0}}) { const double t = (ang + a) * M_PI / 180; q << c + QPointF(d * std::cos(t), d * std::sin(t)); } return q; };
     QPolygonF mid; for (int i = 0; i < 24; i++) mid << c + QPointF(r * std::cos(i * M_PI / 12), r * std::sin(i * M_PI / 12));
     const QColor blue("#35a7e0");
@@ -103,9 +108,9 @@ BoardDef f746() {
     static const A cn6[] = {{"NC", ""}, {"IOREF", ""}, {"RST", ""}, {"3V3", ""}, {"5V", ""}, {"GND", ""}, {"GND", ""}, {"VIN", ""}};
     static const A cn5[] = {{"A0", "PA0"}, {"A1", "PF10"}, {"A2", "PF9"}, {"A3", "PF8"}, {"A4", "PF7"}, {"A5", "PF6"}};
     static const A in[] = {{"VCP TX", "PA9"}, {"VCP RX", "PB7"}, {"觸控 SCL", "PH7"}, {"觸控 SDA", "PH8"}, {"觸控 INT", "PI13"}, {"B1", "PI11"}, {"背光", "PK3"}, {"LCD_DISP", "PI12"}};
-    BoardDef b; b.id = "f746g-disco"; b.world = {-3, -2, 116, 93}; b.analyzer = {92, 43.5, 20, 46};
+    BoardDef b; b.id = "f746g-disco"; b.world = {-3, -2, 116, 100}; b.legend = {92, 2, 20, 37}; b.analyzer = {92, 50, 20, 46};
     auto row = [&](const A* a, int n, const char* cn, double x, double y, double dx) { for (int i = 0; i < n; i++) b.pins.push_back({QString::fromUtf8(a[i].d), pid(a[i].p), {x + i * dx, y}, Qt::AlignTop, cn, i + 1, a[i].p}); };
-    row(cn7, 10, "CN7", 5, 66, 4.5); row(cn4, 8, "CN4", 53, 66, 4.5); row(cn6, 8, "CN6", 5, 76, 4.5); row(cn5, 6, "CN5", 53, 76, 4.5); row(in, 8, "板上訊號", 7, 86, 9.6);
+    row(cn7, 10, "CN7", 5, 66, 4.5); row(cn4, 8, "CN4", 53, 66, 4.5); row(cn6, 8, "CN6", 5, 78.5, 4.5); row(cn5, 6, "CN5", 53, 78.5, 4.5); row(in, 8, "板上訊號", 7, 91, 9.6);
     b.screen = {4, 4, 80, 80.0 * 272 / 480};
     b.buttons = {{box(60, 51.2, 5, 5), P("PI11"), Level::High, Level::Low, "B1 (PI11)", {47, 52.4, 12, 2.6}, QColor("#2f74d0"), true}};
     b.reset = {79, 51.2, 5, 5};
@@ -115,7 +120,7 @@ BoardDef f746() {
         pcb(k, {0, 0, 88, 58}, QColor("#dfe9f2"));
         k.p.setPen(Qt::NoPen); k.p.setBrush(QColor("#11171b")); k.p.drawRoundedRect(QRectF(2.5, 2.5, 83, 48.3), 1, 1);
         k.text({2.5, 54.4, 30, 3}, Qt::AlignLeft, "STM32F746G-DISCO", 1.9, Ink::dark, true);
-        k.p.setPen(QPen(Ink::silk, 0.25, Qt::DashLine)); k.p.setBrush(QColor("#eef3f7")); k.p.drawRoundedRect(QRectF(0, 59.2, 88, 31.3), 1, 1);
+        k.p.setPen(QPen(Ink::silk, 0.25, Qt::DashLine)); k.p.setBrush(QColor("#eef3f7")); k.p.drawRoundedRect(QRectF(0, 59.2, 88, 37.8), 1, 1);
         k.p.setPen(Qt::NoPen);
     };
     return b;

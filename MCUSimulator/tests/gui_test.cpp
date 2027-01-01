@@ -104,6 +104,19 @@ static void moreBusTests() {
         RealLa no; no.begin(1000000, {0, RealLa::Trigger::Rise, 0.01, 0.02}); if (chunk > 1) { for (size_t o = 0; o < s.size(); o += chunk) no.ingest(&s[o], std::min(chunk, s.size() - o)); check("方向不符不觸發,等待時記錄不累積", no.armed && no.ch[1].edges.size() < 2200); }
     }
 }
+/// 韌體設定的腳位用途,以「腳位=文字」逐一比對;未設定寫成空字串
+static void checkPinUses(MainWindow& w, const char* name, const std::vector<std::pair<const char*, QString>>& want) {
+    bool ok = true;
+    for (const auto& [pinName, text] : want) {
+        int port = 0, pin = 0;
+        Machine::parsePin(pinName, port, pin);
+        const PinUse use = w.sim.with([&](Machine& m) { return pinUse(m, {port, pin}); });
+        if (use.text == text && (use.kind == PinKind::Unset) == text.isEmpty()) continue;
+        std::printf("  %s 是「%s」,應為「%s」\n", pinName, use.text.toUtf8().constData(), text.toUtf8().constData());
+        ok = false;
+    }
+    check(name, ok);
+}
 int main(int argc, char** argv) {
     qputenv("MCUSIM_PIPE", "mcusim-gui-test-" + QByteArray::number(QCoreApplication::applicationPid()));      // 不與使用中的 Keil 互相干擾
     busTests(); moreBusTests();
@@ -158,6 +171,7 @@ int main(int argc, char** argv) {
     QTest::mousePress(w.board, Qt::LeftButton, {}, w.board->buttonPoint()); QTest::qWait(150); QTest::mouseRelease(w.board, Qt::LeftButton, {}, w.board->buttonPoint());
     check("按下 B1 觸發 EXTI", period() == 100);
     QTest::qWait(700); shot("gui-running.png");
+    checkPinUses(w, "F030 腳位用途", {{"PA5", "輸出"}, {"PA2", "USART2 TX"}, {"PA3", "USART2 RX"}, {"PA6", "TIM3 CH1"}, {"PA13", "除錯"}, {"PC13", "輸入"}, {"PB12", ""}});
     key(Qt::Key_F5); check("暫停", !w.sim.isRunning());
 
     QByteArray tx; for (const auto& b : w.logic->decoded(2)) tx.append(char(b.value));
@@ -204,6 +218,7 @@ int main(int argc, char** argv) {
     check("搖桿五個方向", ok);
     check("板上訊號可接探針", w.sim.channelOf({3, 5}) >= 0 && w.sim.with([](Machine& m) { return m.channel(3, 5)->edges.size(); }) > 10);
     QTest::keyClicks(w.serialIn, "HELLO"); w.serialIn->setFocus(); QTest::keyClick(w.serialIn, Qt::Key_Return); QTest::qWait(1500); shot("gui-l476-text.png");
+    checkPinUses(w, "L476 腳位用途", {{"PB2", "輸出"}, {"PE8", "TIM1 CH1N"}, {"PD5", "USART2 TX"}, {"PD1", "SPI2 SCK"}, {"PD4", "SPI2 MOSI"}, {"PA0", "輸入"}, {"PE15", ""}});
     check("無診斷訊息", errors() == 0);
     key(Qt::Key_F5);
     { QByteArray t2; const int c = w.sim.channelOf({3, 5}); w.logic->fit(); QTest::qWait(50); for (const auto& b : w.logic->decoded(c)) t2.append(char(b.value)); check("PD5 波形解碼與序列埠文字一致", !t2.isEmpty() && QString::fromUtf8(t2).remove('\r') == w.serial->toPlainText()); }
@@ -228,6 +243,7 @@ int main(int argc, char** argv) {
     QTest::mouseRelease(w.board, Qt::LeftButton, {}, w.board->screenPoint(320, 120)); QTest::qWait(200);
     auto diff = [&](const std::vector<u32>& a, const std::vector<u32>& b) { int n = 0; for (int y = 60; y < 190; y++) for (int x = 100; x < 340; x++) n += a[size_t(y * 480 + x)] != b[size_t(y * 480 + x)]; return n; };
     const auto drawn = pixels(); std::printf("  畫出 %d 點\n", diff(before, drawn)); check("滑鼠在螢幕上畫線", diff(before, drawn) > 500); shot("gui-f746.png");
+    checkPinUses(w, "F746 腳位用途", {{"PI1", "輸出"}, {"PB4", "TIM3 CH1"}, {"PA9", "USART1 TX"}, {"PH7", "I2C3 SCL"}, {"PH8", "I2C3 SDA"}, {"PI11", "輸入"}, {"PK3", "輸出"}, {"PG7", ""}});
     auto* sl = w.analog->findChild<QSlider*>("PA0"); if (!sl) sl = w.analog->findChild<QSlider*>(); check("A0 類比滑桿", sl != nullptr); if (sl) sl->setValue(200); QTest::qWait(300);
     QTest::mousePress(w.board, Qt::LeftButton, {}, w.board->buttonPoint(0)); QTest::qWait(150); QTest::mouseRelease(w.board, Qt::LeftButton, {}, w.board->buttonPoint(0)); QTest::qWait(500);
     check("按下 B1 清除畫面", diff(before, pixels()) < 200); shot("gui-f746-clear.png");

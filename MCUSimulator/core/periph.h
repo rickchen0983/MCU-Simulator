@@ -94,6 +94,7 @@ public:
     u32 read(u32 off, bool peek) override;
     void write(u32 off, u32 val, u32 mask) override;
     int mode(int p) { return reg(0) >> p * 2 & 3; }
+    int resetMode(int p) const { return rModer >> p * 2 & 3; }      // 重置後的預設模式
     int af(int p) { return reg(p < 8 ? 0x20 : 0x24) >> (p & 7) * 4 & 15; }
     Level level(int p);
     void recalc();

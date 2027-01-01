@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex-M0 模擬器 — STM32F030R8</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><strong>Cortex-M0 模擬器</strong><span>STM32F030R8 · 64K Flash · 8K SRAM</span></div>
+  <div class="group">
+    <button id="btnOpen">載入韌體…</button>
+    <button id="btnReload" disabled title="重新讀取同一個檔案,適合重新編譯之後使用">重新讀取</button>
+    <button id="btnDemo">示範韌體</button>
+    <input type="file" id="file" accept=".elf,.axf,.hex,.ihex,.bin" hidden>
+  </div>
+  <div class="group">
+    <button id="btnRun" class="primary" title="F5">執行</button>
+    <button id="btnStep" title="F10">單步</button>
+    <button id="btnOver" title="F11">跨越</button>
+    <button id="btnOut" title="Shift+F11">跳出</button>
+    <button id="btnReset">重置</button>
+  </div>
+  <label class="speed">速度
+    <select id="speed"><option value="0.0001">1/10000</option><option value="0.01">1/100</option><option value="0.1">1/10</option><option value="1" selected>即時</option><option value="0">最快</option></select>
+  </label>
+  <div class="stats"><span id="state" class="pill" role="status">未載入</span><span id="stats" class="mono"></span></div>
+</header>
+
+<div id="notice" role="alert" hidden><span></span><button id="noticeClose" aria-label="關閉">✕</button></div>
+
+<main>
+  <section class="panel code">
+    <h2>反組譯 <span id="fwName" class="dim"></span>
+      <input id="goto" class="mono" placeholder="位址或函式名稱" aria-label="跳到位址或函式" list="symList"><datalist id="symList"></datalist>
+      <button id="btnPc" class="small">回到 PC</button></h2>
+    <div id="code" tabindex="0" aria-label="反組譯清單"><div id="codeSpace"></div><div id="codeRows"></div></div>
+  </section>
+
+  <section class="panel regs">
+    <h2>暫存器</h2>
+    <div id="regs" class="mono"></div>
+    <h2>呼叫堆疊</h2>
+    <ol id="calls" class="mono"></ol>
+    <h2>中斷點與監看點</h2>
+    <ul id="bps" class="mono"></ul>
+    <label class="check"><input type="checkbox" id="haltFault" checked> 發生 HardFault 時暫停</label>
+  </section>
+
+  <section class="panel board">
+    <h2>開發板 <span class="dim">Nucleo-F030R8</span></h2>
+    <div class="nucleo">
+      <div class="ld"><i id="led"></i><span>LD2<br><small>PA5</small></span></div>
+      <button id="b1">B1 按鍵<br><small>PC13,按住為 0</small></button>
+    </div>
+    <div id="pins"></div>
+    <p class="hint">點腳位切換外部輸入:浮接 → 1 → 0。</p>
+    <div id="adc"></div>
+  </section>
+
+  <section class="panel tools">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="uart" aria-selected="true">序列埠</button>
+      <button role="tab" data-tab="vars">變數</button>
+      <button role="tab" data-tab="mem">記憶體</button>
+      <button role="tab" data-tab="per">周邊暫存器</button>
+      <button role="tab" data-tab="log">診斷 <span id="logCount" hidden></span></button>
+    </div>
+    <div class="tab" id="tab-uart">
+      <div class="row"><select id="uartSel" aria-label="序列埠"><option>USART2</option><option>USART1</option></select><span id="uartInfo" class="dim"></span><button id="uartClear" class="small">清除</button></div>
+      <pre id="uartOut" class="mono"></pre>
+      <form id="uartForm" class="row"><input id="uartIn" class="mono" placeholder="輸入後按 Enter 傳送給韌體" aria-label="傳送內容" autocomplete="off"><select id="uartEol" aria-label="行尾"><option value="">無行尾</option><option value="&#13;">CR</option><option value="&#10;">LF</option><option value="&#13;&#10;">CRLF</option></select><button>傳送</button></form>
+    </div>
+    <div class="tab" id="tab-vars" hidden>
+      <div class="row"><input id="varFilter" placeholder="篩選變數名稱" aria-label="篩選變數"><span class="dim">需載入含符號的 ELF</span></div>
+      <div class="scroll"><table class="mono"><thead><tr><th>名稱</th><th>位址</th><th>大小</th><th>十六進位</th><th>十進位</th><th></th></tr></thead><tbody id="vars"></tbody></table></div>
+    </div>
+    <div class="tab" id="tab-mem" hidden>
+      <div class="row"><input id="memAddr" class="mono" value="0x20000000" aria-label="記憶體位址"><button id="memPrev" class="small">上一頁</button><button id="memNext" class="small">下一頁</button><button id="memSp" class="small">SP</button><span class="dim">雙擊 SRAM 位元組可修改</span></div>
+      <div id="mem" class="mono scroll"></div>
+    </div>
+    <div class="tab" id="tab-per" hidden>
+      <div class="row"><select id="perSel" aria-label="周邊"></select><span id="perInfo" class="dim"></span></div>
+      <div class="scroll"><table class="mono"><tbody id="per"></tbody></table></div>
+    </div>
+    <div class="tab" id="tab-log" hidden><ul id="log" class="scroll"></ul></div>
+  </section>
+</main>
+<div id="drop" hidden>放開以載入韌體</div>
+
+<script src="js/cpu.js"></script>
+<script src="js/disasm.js"></script>
+<script src="js/loader.js"></script>
+<script src="js/periph.js"></script>
+<script src="js/machine.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# 建置輸出
+build/
+
+# 本機工具與暫存
+aqtinstall.log
+__pycache__/
+*.pyc
+*.user
+.vs/
+.vscode/
+
+# LA 記錄與匯出的波形
+*.mcula
+*.vcd

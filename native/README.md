@@ -1,0 +1,90 @@
+# MCU 模擬器(C++ / Qt 版)
+
+上一層目錄的網頁版保留不變,並作為 Cortex-M0 部分的比對基準。
+
+| 開發板 | 核心 | 板上可操作的部分 |
+|---|---|---|
+| Nucleo-F030R8 | Cortex-M0,48 MHz | 按鍵、LED |
+| STM32L476G-DISCO | Cortex-M4F,80 MHz | 段式 LCD、五向搖桿、兩顆 LED、陀螺儀等 SPI/I2C 裝置 |
+| STM32F746G-DISCO | Cortex-M7F,216 MHz | 480×272 螢幕(按住左鍵即為觸摸)、按鍵、LED、SDRAM |
+
+載入韌體時會自動判斷板子並切換,也可從工具列選擇。「示範韌體」會載入目前板子的示範程式,原始碼在 `firmware/`。
+
+## 邏輯分析儀
+
+- 點板子上的腳位 → 接到下一個空通道;或從通道拖曳到腳位。共 8 個通道。
+- 右鍵點腳位:指定通道、拔除、設定外部輸入為 0 / 1 / 浮接。
+- 波形:滾輪縮放、拖曳平移;點一下放游標 A,Shift+點一下放游標 B,會吸附到最近的邊緣。
+- 「暫停顯示」凍結波形與解析清單,韌體與記錄繼續;凍結時仍可縮放、平移、點選清單,「繼續顯示」或「跟隨最新」回到最新。
+- 接到 UART 腳位時自動依韌體的鮑率解碼;以 GPIO 模擬的 UART 可右鍵手動指定鮑率。
+- **I2C / SPI 解析**:波形工具列的「協定解析」選 I2C 或 SPI,再指定各訊號的通道(會先依韌體的腳位設定自動填好)。SPI 可設定模式 0~3、4~16 位元、MSB/LSB 先;CS 可不接,此時以停頓分段。結果顯示在波形最下方(S = 起始、Sr = 重複起始、P = 停止),右側「協定解析」分頁列出最近 2000 筆,點一下跳到波形位置,Ctrl+C 複製。I2C 位址為 7 位元。
+- **實體 LA**:工具列的「實體 LA…」開啟獨立視窗(或以 `mcusim-gui --la` 單獨開啟,不啟動模擬器),按「開始擷取」(F5),即時顯示接在 USB 上的 Cypress FX2 邏輯分析儀(`04B4:8613`,常見的 24 MHz 8CH 機型),協定解析、量測與匯出方式相同。通道編號同機殼標示 CH1~CH8。需先用 Zadig 安裝 WinUSB 驅動;不可與 PulseView 同時使用。取樣率 1~24 MHz,建議為訊號頻率的 10 倍。韌體為 sigrok fx2lafw(GPL,見 `third_party/fx2lafw`),每次插上時載入 RAM,不改寫裝置。記錄達 1200 萬個邊緣時自動停止。實體與模擬波形目前分開顯示,不能對齊比較。關閉主視窗會一併關閉實體 LA 視窗。
+  - **觸發**:指定通道與邊緣,可設定保留觸發前、觸發後的時間;橘色虛線為觸發點。
+  - **量測**分頁:各通道的頻率、週期、duty、脈寬範圍;放好 A、B 游標時只量其中一段。
+  - **儲存 / 開啟**:`.mcula` 檔保留全部通道,可重新開啟並解析。
+  - 視窗下方顯示 LA 所在的 USB 孔、驅動與韌體狀態,並列出電腦上的 COM port。
+- **CAN / I2S / 1-Wire**:CAN 為傳統訊框(標準、擴充、遠端;檢查 CRC、ACK 與位元填充),不支援 CAN FD;I2S 支援標準與靠左對齊、16/24/32 位元;1-Wire 為標準速度。CAN 須接收發器的邏輯端,不可接 CANH/CANL。
+- **搜尋**:「協定解析」清單上方輸入文字,搜尋全部解析結果(不只清單中的 2000 筆)。
+- 可匯出 VCD(PulseView / GTKWave 可開啟)或 CSV。
+
+- 沒有拉到排針的訊號(例如 L476 的虛擬序列埠 PD5、陀螺儀 SPI2)列在「板上訊號」,同樣可以接探針。
+
+波形包含 GPIO、計時器 PWM、UART、SPI 與 I2C 的每個邊緣,時間由 CPU 週期換算,沒有取樣率限制;但不含真實電路的上升時間、雜訊與 Flash 等待週期。
+
+## 建置與執行
+
+    native\build_msvc.cmd
+    build\native-msvc\mcusim-gui.exe [韌體]
+    build\native-msvc\mcusim.exe build\demo.elf --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
+
+    build\native-msvc\mcusim.exe build\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
+
+圖形介面手動選過開發板後固定使用該板,韌體看起來不符時只提醒;未選過時依韌體自動切換。
+
+命令列版未指定 `--board` 時自動判斷;`--touch`、`--shot` 只適用於 F746。
+
+需要 Visual Studio 2022 與 Qt 6.8.3(安裝於 `D:\Qt`,路徑寫在 `build_msvc.cmd`)。找不到 Qt 時只建置命令列版。
+
+## 在 Keil µVision 除錯
+
+模擬器可當成 Keil 的除錯器:在 Keil 單步、設中斷點、看變數,模擬器視窗同步顯示板子畫面與波形。
+
+安裝(先關閉 Keil;會先備份 `TOOLS.INI`,加上 `-Remove` 可移除):
+
+    native\build_msvc.cmd
+    native\keil\build.cmd
+    pwsh -File native\keil\install.ps1
+
+使用:Options for Target → Debug → 右側 Use 選「MCU 模擬器」→ 按 Ctrl+F5。模擬器會自動開啟,並依專案的晶片型號(STM32F030、L476、F746)選擇板子。Flash → Download 也可使用,Utilities 分頁需選同一個工具或 Use Debug Driver。
+
+- Output 分頁的執行檔名稱不可加 `.hex`,否則 Keil 載入的是沒有除錯資訊的 HEX 檔,看不到 C 原始碼與變數。
+- Keil 免費版 (MDK-Lite) 有程式大小限制,超過時顯示 `error 120` 並拒絕載入 AXF;非商業用途可改用 MDK 5.37 以上的 Community 授權。多個 Keil 版本以 `install.ps1 -Keil 資料夾` 分別安裝驅動。
+- 以外部 GCC 編譯的專案,執行檔名稱填 `名稱.axf`。
+- 專案若勾選 Update Target before Debugging,改用 ST-Link 除錯時會直接燒錄實體板。
+- 單步時不進入中斷;執行 (F5) 時中斷正常。
+- 不支援條件中斷點(可用次數或存取中斷點)、Trace、程式碼涵蓋率。
+- Keil 連線期間,模擬器視窗的執行與單步停用,請在 Keil 操作。
+- DLL 位於 `build\native-msvc`;移動專案資料夾後要重新執行 `install.ps1`。記錄檔在 `%TEMP%\mcusim_keil.log`。
+
+## 測試
+
+    python tools\build.py                                                  (編譯測試韌體)
+    python native\tests\run_tests.py build\native-msvc\mcusim.exe          (核心與波形)
+    python native\tools\build_fw.py                                         (編譯 L476 / F746 示範韌體)
+    python native\tests\run_v7.py                                          (L476 / F746:指令集、波形、自動判斷)
+    python native\tests\st_examples.py                                     (ST 官方範例 35 項,需要 STM32Cube 套件)
+    build\native-msvc\gui_test.exe build                                   (介面,截圖存到 build)
+    native\keil\build.cmd test
+    cd build\native-msvc & keil_test.exe mcusim_keil.dll ..\..\native\gui\demo_l476.elf STM32L476VGTx gyro      (Keil 驅動,不需要開啟 Keil)
+
+## 與實體板的差異
+
+- F746 的週期數是近似值(沒有模擬雙發與快取),不適合拿來量程式執行時間。
+- F746 的韌體若持續滿載運算,會慢於即時:約 50–130 MIPS;連續 ADC+DMA 約 15 MIPS。會進入休眠或等待中斷的韌體可即時執行。
+- 未支援,使用時會在「診斷」列出:USB、乙太網路、SD 卡、CAN、音訊(SAI/I2S/DFSDM)、LPTIM、WWDG、計時器輸入擷取與編碼器模式、SPI/I2C 從模式、SPI CRC。
+- MPU 設定不會生效;Stop / Standby 視同一般休眠;感測器讀值固定;QSPI 腳位沒有波形。
+- 浮點運算只支援預設的捨入模式。
+
+## 程式結構
+
+`core/` 模擬核心(不依賴 Qt;晶片定義在 `stm32f030.cpp`、`stm32big.cpp`)、`cli/` 命令列、`gui/` 圖形介面(板子定義在 `boards.cpp`)、`keil/` Keil 除錯驅動(32 位元 DLL,經具名管道連到 `gui/keilserver.cpp`)。

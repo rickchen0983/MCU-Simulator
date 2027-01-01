@@ -2,21 +2,21 @@
 
 [回首頁](../README.md)
 
-專案有兩個版本:**`native/` 是目前使用的 C++ / Qt 版**;`index.html`、`js/` 是較早的網頁版。
+專案有兩個版本:**`MCUSimulator/` 是目前使用的 C++ / Qt 版**;`index.html`、`js/` 是較早的網頁版。
 
 ## 總覽
 
 | 資料夾 | 用途 | 什麼時候會修改 |
 |---|---|---|
-| [`native/`](../native/) | C++ / Qt 版的全部程式,Qt Creator 專案也在這裡 | 開發主要都在這裡 |
-| [`native/gui/`](../native/gui/) | 視窗畫面(`.ui`)與畫面的程式 | 改畫面、按鈕、波形顯示 |
-| [`native/core/`](../native/core/) | 模擬核心:CPU、周邊、協定解碼 | 新增周邊或晶片、修正模擬行為 |
-| [`native/cli/`](../native/cli/) | 命令列版 `mcusim.exe` | 增加命令列選項 |
-| [`native/keil/`](../native/keil/) | Keil µVision 的除錯驅動 | 修改 Keil 除錯功能 |
-| [`native/firmware/`](../native/firmware/) | L476、F746 示範韌體的原始碼 | 修改示範韌體 |
-| [`native/tests/`](../native/tests/) | C++ 版的自動測試 | 新增功能後補測試 |
-| [`native/tools/`](../native/tools/) | 編譯韌體、產生晶片資料的工具 | 很少 |
-| [`native/third_party/`](../native/third_party/) | 別人寫的元件(實體邏輯分析儀的韌體) | 不要修改 |
+| [`MCUSimulator/`](../MCUSimulator/) | C++ / Qt 版的全部程式,Qt Creator 專案也在這裡 | 開發主要都在這裡 |
+| [`MCUSimulator/gui/`](../MCUSimulator/gui/) | 視窗畫面(`.ui`)與畫面的程式 | 改畫面、按鈕、波形顯示 |
+| [`MCUSimulator/core/`](../MCUSimulator/core/) | 模擬核心:CPU、周邊、協定解碼 | 新增周邊或晶片、修正模擬行為 |
+| [`MCUSimulator/cli/`](../MCUSimulator/cli/) | 命令列版 `mcusim.exe` | 增加命令列選項 |
+| [`MCUSimulator/keil/`](../MCUSimulator/keil/) | Keil µVision 的除錯驅動 | 修改 Keil 除錯功能 |
+| [`MCUSimulator/firmware/`](../MCUSimulator/firmware/) | L476、F746 示範韌體的原始碼 | 修改示範韌體 |
+| [`MCUSimulator/tests/`](../MCUSimulator/tests/) | C++ 版的自動測試 | 新增功能後補測試 |
+| [`MCUSimulator/tools/`](../MCUSimulator/tools/) | 編譯韌體、產生晶片資料的工具 | 很少 |
+| [`MCUSimulator/third_party/`](../MCUSimulator/third_party/) | 別人寫的元件(實體邏輯分析儀的韌體) | 不要修改 |
 | [`docs/`](../docs/) | 說明文件與圖片 | 更新說明 |
 | [`firmware/`](../firmware/) | F030 示範韌體的原始碼,兩個版本共用 | 修改示範韌體 |
 | [`tools/`](../tools/) | 編譯 F030 示範與測試韌體的工具 | 很少 |
@@ -24,7 +24,7 @@
 | [`tests/`](../tests/) | 網頁版的測試;其中的測試韌體 C++ 版也會使用 | 很少 |
 | `build/` | 建置產生的檔案。不在 GitHub 上,刪除後可以重新建置 | 不要修改 |
 
-## native/
+## MCUSimulator/
 
 | 檔案 | 用途 |
 |---|---|
@@ -32,7 +32,7 @@
 | `CMakePresets.json` | Qt 與編譯器的路徑;Qt 不在 `D:\Qt` 時修改 |
 | `build_msvc.cmd` | 改以 Visual Studio 建置的指令碼(選用) |
 
-### native/gui/ — 視窗
+### MCUSimulator/gui/ — 視窗
 
 `.ui` 是畫面配置,以 Qt Designer 編輯;同名的 `.cpp` 是按下之後的動作。
 
@@ -51,7 +51,7 @@
 | `keilserver` `.h` `.cpp` | 接收 Keil 驅動的要求 |
 | `demo*.elf` | 內建的示範韌體 |
 
-### native/core/ — 模擬核心
+### MCUSimulator/core/ — 模擬核心
 
 不使用 Qt,視窗版與命令列版共用。
 
@@ -70,7 +70,7 @@
 | `trace` `.h` `.cpp` | 記錄腳位波形、解碼 UART / I2C / SPI 等協定、量測 |
 | `gen/` | 由工具產生的晶片資料,不要手動編輯 |
 
-### native/keil/ — Keil 除錯驅動
+### MCUSimulator/keil/ — Keil 除錯驅動
 
 | 檔案 | 用途 |
 |---|---|
@@ -80,7 +80,7 @@
 | `build.cmd` | 編譯驅動(需要 Visual Studio) |
 | `install.ps1` | 在 Keil 加入或移除「MCU 模擬器」 |
 
-### native/tests/ — 測試
+### MCUSimulator/tests/ — 測試
 
 | 檔案 | 用途 |
 |---|---|
@@ -95,20 +95,20 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `native/firmware/demo_l476.c`、`demo_f746.c` | 兩塊板子的示範韌體 |
-| `native/firmware/common/` | 啟動程式、連結設定、暫存器定義 |
-| `native/tools/build_fw.py` | 編譯 L476、F746 韌體 |
-| `native/tools/gen_chips.py` | 由 STM32CubeMX 的資料產生 `core/gen/` |
-| `native/third_party/fx2lafw/` | sigrok 的分析儀韌體與授權條款 |
+| `MCUSimulator/firmware/demo_l476.c`、`demo_f746.c` | 兩塊板子的示範韌體 |
+| `MCUSimulator/firmware/common/` | 啟動程式、連結設定、暫存器定義 |
+| `MCUSimulator/tools/build_fw.py` | 編譯 L476、F746 韌體 |
+| `MCUSimulator/tools/gen_chips.py` | 由 STM32CubeMX 的資料產生 `core/gen/` |
+| `MCUSimulator/third_party/fx2lafw/` | sigrok 的分析儀韌體與授權條款 |
 
 ## 想修改某個功能時
 
 | 想做的事 | 要看的檔案 |
 |---|---|
-| 調整按鈕位置、文字 | `native/gui/*.ui` |
+| 調整按鈕位置、文字 | `MCUSimulator/gui/*.ui` |
 | 改變按鈕的動作 | 與 `.ui` 同名的 `.cpp` |
-| 改板子圖或腳位位置 | `native/gui/boards.cpp` |
-| 改波形的顏色或畫法 | `native/gui/logicview.cpp` |
-| 新增協定解碼 | `native/core/trace.cpp`、`native/gui/wavepanel.cpp` |
-| 周邊的行為與實體板不同 | `native/core/periph.cpp`(F030)或 `periph_stm32.cpp` |
-| 修改示範韌體 | `firmware/demo/`、`native/firmware/`;改完需重新編譯 |
+| 改板子圖或腳位位置 | `MCUSimulator/gui/boards.cpp` |
+| 改波形的顏色或畫法 | `MCUSimulator/gui/logicview.cpp` |
+| 新增協定解碼 | `MCUSimulator/core/trace.cpp`、`MCUSimulator/gui/wavepanel.cpp` |
+| 周邊的行為與實體板不同 | `MCUSimulator/core/periph.cpp`(F030)或 `periph_stm32.cpp` |
+| 修改示範韌體 | `firmware/demo/`、`MCUSimulator/firmware/`;改完需重新編譯 |

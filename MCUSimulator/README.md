@@ -33,17 +33,17 @@
 
 ## 建置與執行
 
-以 Qt Creator 開啟 `native\CMakeLists.txt` 建置,步驟見[環境安裝](../docs/setup.md#3-以-qt-creator-開啟與建置)。產生的程式:
+以 Qt Creator 開啟 `MCUSimulator\CMakeLists.txt` 建置,步驟見[環境安裝](../docs/setup.md#3-以-qt-creator-開啟與建置)。產生的程式:
 
     build\qt\mcusim-gui.exe [韌體]
-    build\qt\mcusim.exe native\gui\demo.elf --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
-    build\qt\mcusim.exe native\gui\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
+    build\qt\mcusim.exe MCUSimulator\gui\demo.elf --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
+    build\qt\mcusim.exe MCUSimulator\gui\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
 
 圖形介面手動選過開發板後固定使用該板,韌體看起來不符時只提醒;未選過時依韌體自動切換。
 
 命令列版未指定 `--board` 時自動判斷;`--touch`、`--shot` 只適用於 F746。
 
-也可以用 Visual Studio 2022 與 Qt 6.8.3 msvc2022_64 建置:執行 `native\build_msvc.cmd`,輸出在 `build\native-msvc`。F746 示範韌體以 MinGW 建置的版本執行較快。找不到 Qt 時只建置命令列版。
+也可以用 Visual Studio 2022 與 Qt 6.8.3 msvc2022_64 建置:執行 `MCUSimulator\build_msvc.cmd`,輸出在 `build\native-msvc`。F746 示範韌體以 MinGW 建置的版本執行較快。找不到 Qt 時只建置命令列版。
 
 ## 在 Keil µVision 除錯
 
@@ -51,8 +51,8 @@
 
 安裝(先關閉 Keil;會先備份 `TOOLS.INI`,加上 `-Remove` 可移除):
 
-    native\keil\build.cmd
-    pwsh -File native\keil\install.ps1
+    MCUSimulator\keil\build.cmd
+    pwsh -File MCUSimulator\keil\install.ps1
 
 使用:Options for Target → Debug → 右側 Use 選「MCU 模擬器」→ 按 Ctrl+F5。模擬器會自動開啟,並依專案的晶片型號(STM32F030、L476、F746)選擇板子。Flash → Download 也可使用,Utilities 分頁需選同一個工具或 Use Debug Driver。
 
@@ -69,14 +69,14 @@
 ## 測試
 
     python tools\build.py                                                  (編譯測試韌體)
-    python native\tests\run_tests.py                                       (核心與波形)
-    python native\tools\build_fw.py                                         (編譯 L476 / F746 示範韌體)
-    python native\tests\run_v7.py                                          (L476 / F746:指令集、波形、自動判斷)
-    python native\tests\st_examples.py                                     (ST 官方範例 35 項,需要 STM32Cube 套件)
+    python MCUSimulator\tests\run_tests.py                                       (核心與波形)
+    python MCUSimulator\tools\build_fw.py                                         (編譯 L476 / F746 示範韌體)
+    python MCUSimulator\tests\run_v7.py                                          (L476 / F746:指令集、波形、自動判斷)
+    python MCUSimulator\tests\st_examples.py                                     (ST 官方範例 35 項,需要 STM32Cube 套件)
     set PATH=D:\Qt\6.8.3\mingw_64\bin;%PATH%
     build\qt\gui_test.exe build                                            (介面,截圖存到 build;加 --la 測試實體分析儀)
-    native\keil\build.cmd test
-    cd build\native-msvc & keil_test.exe mcusim_keil.dll ..\..\native\gui\demo_l476.elf STM32L476VGTx gyro      (Keil 驅動,不需要開啟 Keil)
+    MCUSimulator\keil\build.cmd test
+    cd build\native-msvc & keil_test.exe mcusim_keil.dll ..\..\MCUSimulator\gui\demo_l476.elf STM32L476VGTx gyro      (Keil 驅動,不需要開啟 Keil)
 
 ## 與實體板的差異
 

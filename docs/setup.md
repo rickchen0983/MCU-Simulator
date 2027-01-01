@@ -49,7 +49,7 @@
     python -m aqt install-tool windows desktop tools_cmake qt.tools.cmake -O D:\Qt
     python -m aqt install-tool windows desktop tools_ninja qt.tools.ninja -O D:\Qt
 
-Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置時,請修改 `native\CMakePresets.json` 中的路徑,路徑使用 `/`。
+Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置時,請修改 `MCUSimulator\CMakePresets.json` 中的路徑,路徑使用 `/`。
 
 ## 2. 下載原始碼
 
@@ -57,9 +57,9 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
 
 ## 3. 以 Qt Creator 開啟與建置
 
-專案檔是 **`native\CMakeLists.txt`**(本專案使用 CMake,沒有 `.pro` 檔)。
+專案檔是 **`MCUSimulator\CMakeLists.txt`**(本專案使用 CMake,沒有 `.pro` 檔)。
 
-1. 開啟 Qt Creator,選「檔案 → 開啟檔案或專案」,選擇 `native\CMakeLists.txt`。
+1. 開啟 Qt Creator,選「檔案 → 開啟檔案或專案」,選擇 `MCUSimulator\CMakeLists.txt`。
 2. 出現 Configure Project 時,勾選 **MCU 模擬器 (Qt 6.8.3 MinGW)**,其他的不要勾,按 **Configure Project**。只有第一次需要。
 3. 點左下角的電腦圖示,把執行目標(Run)選為 **mcusim-gui**。預設的 `mcusim` 是沒有視窗的命令列版。
 4. 按 **Ctrl+B** 建置,按 **Ctrl+R** 執行。
@@ -70,11 +70,11 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
 |---|---|
 | 編輯畫面 | 在左側 `mcusim_gui` 底下點兩下 `.ui` 檔 |
 | 編輯程式 | 點兩下 `.cpp` 檔 |
-| 新增檔案 | 新增後加到 `native\CMakeLists.txt` |
+| 新增檔案 | 新增後加到 `MCUSimulator\CMakeLists.txt` |
 
 產生的程式在 `build\qt\mcusim-gui.exe`,所需的 DLL 會自動放在旁邊。各資料夾的用途見[資料夾說明](structure.md)。
 
-也可以不開啟 Qt Creator,在 `native` 資料夾以命令列建置:
+也可以不開啟 Qt Creator,在 `MCUSimulator` 資料夾以命令列建置:
 
     D:\Qt\Tools\CMake_64\bin\cmake.exe --preset qt-mingw
     D:\Qt\Tools\CMake_64\bin\cmake.exe --build --preset qt-mingw
@@ -86,7 +86,7 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
 1. 從 [Visual Studio 官網](https://visualstudio.microsoft.com/zh-hant/vs/older-downloads/)下載 Community 2022。
 2. 安裝時勾選工作負載「**使用 C++ 的桌面開發**」,並確認已勾選 **MSVC v143 x64/x86 建置工具** 與 **Windows 11 SDK**。
 
-指令碼預設 Visual Studio 裝在 `C:\Program Files\Microsoft Visual Studio\2022\Community`。使用其他版本或位置時,請修改 `native\keil\build.cmd` 中 `call` 開頭那一行的路徑。
+指令碼預設 Visual Studio 裝在 `C:\Program Files\Microsoft Visual Studio\2022\Community`。使用其他版本或位置時,請修改 `MCUSimulator\keil\build.cmd` 中 `call` 開頭那一行的路徑。
 
 ## 5. Keil 除錯(選用)
 
@@ -94,14 +94,14 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
 2. 安裝 [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows)。Windows 內建的 PowerShell 5.1 不能執行安裝指令碼。
 3. **關閉 Keil**,執行:
 
-       native\keil\build.cmd
-       pwsh -File native\keil\install.ps1
+       MCUSimulator\keil\build.cmd
+       pwsh -File MCUSimulator\keil\install.ps1
 
    Keil 不在 `C:\Keil_v5` 時,加上 `-Keil 資料夾`,例如 `-Keil C:\Keil_v5_new`。
 
 按下除錯時,Keil 會開啟 `build\qt` 中的模擬器,所以請先完成步驟 3。
 
-指令碼會先備份 `TOOLS.INI` 再加入「MCU 模擬器」。要移除時執行 `pwsh -File native\keil\install.ps1 -Remove`。移動專案資料夾後需要重新執行一次安裝指令碼。
+指令碼會先備份 `TOOLS.INI` 再加入「MCU 模擬器」。要移除時執行 `pwsh -File MCUSimulator\keil\install.ps1 -Remove`。移動專案資料夾後需要重新執行一次安裝指令碼。
 
 ## 6. 實體邏輯分析儀(選用)
 
@@ -124,15 +124,15 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
 2. 編譯:
 
        python tools\build.py
-       python native\tools\build_fw.py
+       python MCUSimulator\tools\build_fw.py
 
-測試指令見 [native/README.md](../native/README.md#測試)。
+測試指令見 [MCUSimulator/README.md](../MCUSimulator/README.md#測試)。
 
 ## 建置時的問題
 
 | 現象 | 處理 |
 |---|---|
-| Configure Project 沒有「MCU 模擬器」選項 | 確認開啟的是 `native\CMakeLists.txt`,且 Qt 裝在 `D:\Qt`;否則修改 `native\CMakePresets.json` |
+| Configure Project 沒有「MCU 模擬器」選項 | 確認開啟的是 `MCUSimulator\CMakeLists.txt`,且 Qt 裝在 `D:\Qt`;否則修改 `MCUSimulator\CMakePresets.json` |
 | 執行後沒有出現視窗 | 執行目標選成 `mcusim`,依步驟 3 改選 `mcusim-gui` |
 | `cannot open output file mcusim-gui.exe` | 模擬器還開著,關閉後再建置 |
 | 建置成功,但沒有 `mcusim-gui.exe` | 找不到 Qt,只建置了命令列版。修正路徑後刪除 `build\qt` 再建置 |

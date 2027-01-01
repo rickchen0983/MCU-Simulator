@@ -1,5 +1,5 @@
-"""C++ 核心測試。用法:python native/tests/run_tests.py [mcusim 路徑]
-前提:已執行 tools/build.py(韌體)並建置 native。速度測試的 bench.elf 會自動編譯。
+"""C++ 核心測試。用法:python MCUSimulator/tests/run_tests.py [mcusim 路徑]
+前提:已執行 tools/build.py(韌體)並建置 MCUSimulator。速度測試的 bench.elf 會自動編譯。
 1. 與網頁版核心執行相同週期數後,逐項比較暫存器、週期、指令數與整塊 SRAM。
 2. 邏輯分析儀:由 Python 獨立解析 VCD,核對 UART、PWM、GPIO 波形。"""
 import base64, re, subprocess, sys, tempfile
@@ -127,7 +127,7 @@ def test_analyzer():
 def main():
     sys.path.insert(0, str(ROOT / 'tools'))
     import build
-    build.build(build.find_gcc(), 'bench', [ROOT / 'native/tests/bench.c'], '-O2')
+    build.build(build.find_gcc(), 'bench', [ROOT / 'MCUSimulator/tests/bench.c'], '-O2')
     test_equivalence(); test_faults(); test_analyzer()
     best = max((int(re.search(r'(\d+) MIPS', sim('bench.elf', '--time', '300s', '--state')[2])[1]) for _ in range(3)))
     print(f'\n速度(bench):{best} MIPS')

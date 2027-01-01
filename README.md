@@ -27,7 +27,7 @@
 
        git clone https://github.com/rickchen0983/MCU-Simulator.git
 
-3. 以 Qt Creator 開啟專案檔 **`native/CMakeLists.txt`**,選擇 **MCU 模擬器 (Qt 6.8.3 MinGW)**。
+3. 以 Qt Creator 開啟專案檔 **`MCUSimulator/CMakeLists.txt`**,選擇 **MCU 模擬器 (Qt 6.8.3 MinGW)**。
 4. 執行目標選 **mcusim-gui**,按 Ctrl+B 建置、Ctrl+R 執行。
 5. 在模擬器按「執行」(F5),示範韌體的 LED 開始閃爍。
 
@@ -35,15 +35,15 @@
 
 | 資料夾 | 用途 |
 |---|---|
-| [`native/`](native/) | **目前使用的 C++ / Qt 版**,專案檔在這裡 |
-| [`native/gui/`](native/gui/) | 視窗畫面(`.ui`,以 Qt Designer 編輯)與畫面的程式 |
-| [`native/core/`](native/core/) | 模擬核心:CPU、周邊、協定解碼 |
-| [`native/cli/`](native/cli/) | 命令列版 |
-| [`native/keil/`](native/keil/) | Keil µVision 除錯驅動 |
-| [`native/firmware/`](native/firmware/) | L476、F746 示範韌體的原始碼 |
-| [`native/tests/`](native/tests/) | C++ 版的自動測試 |
-| [`native/tools/`](native/tools/) | 編譯韌體、產生晶片資料的工具 |
-| [`native/third_party/`](native/third_party/) | 實體邏輯分析儀的韌體(sigrok,GPL) |
+| [`MCUSimulator/`](MCUSimulator/) | **目前使用的 C++ / Qt 版**,專案檔在這裡 |
+| [`MCUSimulator/gui/`](MCUSimulator/gui/) | 視窗畫面(`.ui`,以 Qt Designer 編輯)與畫面的程式 |
+| [`MCUSimulator/core/`](MCUSimulator/core/) | 模擬核心:CPU、周邊、協定解碼 |
+| [`MCUSimulator/cli/`](MCUSimulator/cli/) | 命令列版 |
+| [`MCUSimulator/keil/`](MCUSimulator/keil/) | Keil µVision 除錯驅動 |
+| [`MCUSimulator/firmware/`](MCUSimulator/firmware/) | L476、F746 示範韌體的原始碼 |
+| [`MCUSimulator/tests/`](MCUSimulator/tests/) | C++ 版的自動測試 |
+| [`MCUSimulator/tools/`](MCUSimulator/tools/) | 編譯韌體、產生晶片資料的工具 |
+| [`MCUSimulator/third_party/`](MCUSimulator/third_party/) | 實體邏輯分析儀的韌體(sigrok,GPL) |
 | [`docs/`](docs/) | 說明文件與圖片 |
 | [`firmware/`](firmware/) | F030 示範韌體的原始碼 |
 | [`tools/`](tools/) | 編譯 F030 韌體的工具 |
@@ -59,7 +59,7 @@
 | [環境安裝](docs/setup.md) | 需要的軟體與版本、安裝步驟、建置問題 |
 | [操作教學](docs/tutorial.md) | 載入韌體、看波形、解析協定、Keil 除錯、實體邏輯分析儀、常見問題 |
 | [資料夾說明](docs/structure.md) | 每個資料夾與檔案的用途、修改功能時要看哪裡 |
-| [技術說明](native/README.md) | 詳細功能、測試方法、與實體板的差異、程式結構 |
+| [技術說明](MCUSimulator/README.md) | 詳細功能、測試方法、與實體板的差異、程式結構 |
 | [網頁版說明](docs/web.md) | 較早的瀏覽器版本 |
 
 ## 限制
@@ -75,4 +75,4 @@
 
 Copyright © 2027 rickchen0983。**保留所有權利。** 未經書面同意,不得修改、散布或使用本專案的程式碼,詳見 [LICENSE](LICENSE)。
 
-`native/third_party/fx2lafw` 為 sigrok 專案的韌體,依其原本的 GPL / LGPL 條款授權,不受上述限制。
+`MCUSimulator/third_party/fx2lafw` 為 sigrok 專案的韌體,依其原本的 GPL / LGPL 條款授權,不受上述限制。

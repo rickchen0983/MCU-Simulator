@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from build import OUT, find_gcc  # noqa: E402
 
-COMMON = ROOT / 'native/firmware/common'
+COMMON = ROOT / 'MCUSimulator/firmware/common'
 CPU = {'l476': ['-mcpu=cortex-m4', '-mfpu=fpv4-sp-d16', '-mfloat-abi=hard'], 'f746': ['-mcpu=cortex-m7', '-mfpu=fpv5-sp-d16', '-mfloat-abi=hard']}
 
 
@@ -24,7 +24,7 @@ def build(chip, name, sources, opt='-O2', extra=(), startup=None, ld=None):
 
 
 def demos():
-    fw = ROOT / 'native/firmware'
+    fw = ROOT / 'MCUSimulator/firmware'
     inc = [f'-I{fw}', f'-I{COMMON}', '-Wall', '-Wextra']
     return [build('l476', 'demo_l476', [fw / 'demo_l476.c'], '-O2', ['-DSTM32L476', *inc]), build('f746', 'demo_f746', [fw / 'demo_f746.c'], '-O2', ['-DSTM32F746', *inc])]
 

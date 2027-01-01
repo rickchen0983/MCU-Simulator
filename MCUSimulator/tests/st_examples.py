@@ -1,12 +1,12 @@
 """以 ST 官方 STM32Cube 範例驗證 L476 / F746 的周邊模型。原始碼直接取自本機的 STM32Cube Repository,不會修改其內容。
-用法:python native/tests/st_examples.py [名稱片段...]
+用法:python MCUSimulator/tests/st_examples.py [名稱片段...]
 專案的檔案清單、標頭路徑、巨集與連結腳本都由 STM32CubeIDE / SW4STM32 專案檔讀出;編譯結果快取在 build/examples。"""
 import html, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / 'native/tools')]
+sys.path[:0] = [str(ROOT / 'MCUSimulator/tools')]
 from build_fw import CPU, find_gcc  # noqa: E402
 
 REPO = Path(os.environ.get('STM32CUBE', Path.home() / 'STM32Cube/Repository'))

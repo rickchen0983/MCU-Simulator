@@ -1,4 +1,4 @@
-// 由 native/tools/gen_chips.py 產生,請勿手動編輯。來源:stm32f746xx.h、GPIO-STM32F746_gpio_v1_0_Modes.xml、DMA-STM32F777_dma_v2_0_Modes.xml、STM32F746NGHx.xml
+// 由 MCUSimulator/tools/gen_chips.py 產生,請勿手動編輯。來源:stm32f746xx.h、GPIO-STM32F746_gpio_v1_0_Modes.xml、DMA-STM32F777_dma_v2_0_Modes.xml、STM32F746NGHx.xml
 static const ChipFacts f746Facts = {
 {
   {"BKPSRAM", 0x40024000, 48, 18, -1},

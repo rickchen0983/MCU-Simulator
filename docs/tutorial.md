@@ -180,11 +180,11 @@ UART 腳位會依韌體設定的鮑率自動解碼。以 GPIO 模擬的 UART,在
 
 解碼序列埠,並匯出波形:
 
-    build\qt\mcusim.exe native\gui\demo.elf --time 200ms --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
+    build\qt\mcusim.exe MCUSimulator\gui\demo.elf --time 200ms --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
 
 在 1 秒時觸碰 F746 的螢幕,並儲存畫面:
 
-    build\qt\mcusim.exe native\gui\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
+    build\qt\mcusim.exe MCUSimulator\gui\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
 
 | 選項 | 功能 |
 |---|---|
@@ -209,7 +209,7 @@ UART 腳位會依韌體設定的鮑率自動解碼。以 GPIO 模擬的 UART,在
 程式依韌體內容判斷板子。從「開發板」手動選一次,就會固定使用。
 
 **在模擬器正常,在實體板不正常**
-模擬器沒有完全重現硬體:F746 的週期數是近似值,感測器讀值固定,部分周邊尚未支援。差異列在 [native/README.md](../native/README.md#與實體板的差異)。
+模擬器沒有完全重現硬體:F746 的週期數是近似值,感測器讀值固定,部分周邊尚未支援。差異列在 [MCUSimulator/README.md](../MCUSimulator/README.md#與實體板的差異)。
 
 **Keil 中斷點顯示驚嘆號,或看不到 C 原始碼**
 Keil 載入的檔案沒有除錯資訊。檢查 Output 分頁的執行檔名稱沒有 `.hex`,並已勾選 Debug Information。

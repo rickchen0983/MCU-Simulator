@@ -1,4 +1,4 @@
-// 由 native/tools/gen_chips.py 產生,請勿手動編輯。來源:stm32l476xx.h、GPIO-STM32L47x_gpio_v1_0_Modes.xml、DMA-STM32L4A6_dma_v1_1_Modes.xml、STM32L476V(C-E-G)Tx.xml
+// 由 MCUSimulator/tools/gen_chips.py 產生,請勿手動編輯。來源:stm32l476xx.h、GPIO-STM32L47x_gpio_v1_0_Modes.xml、DMA-STM32L4A6_dma_v1_1_Modes.xml、STM32L476V(C-E-G)Tx.xml
 static const ChipFacts l476Facts = {
 {
   {"FMC", 0xA0000000, 80, 0, 48},

@@ -1,4 +1,4 @@
-"""Cortex-M4F / M7F 與 L476、F746 開發板測試。用法:python native/tests/run_v7.py
+"""Cortex-M4F / M7F 與 L476、F746 開發板測試。用法:python MCUSimulator/tests/run_v7.py
 CPU:同一份 C 程式在主機與模擬器的輸出逐字比對;DSP/Thumb-2 指令與參考實作比對;例外與錯誤依架構手冊自我檢查。
 周邊:示範韌體的波形由獨立的 VCD 解析核對;空轉快轉與逐指令執行的最終狀態必須相同。
 ST 官方範例另見 st_examples.py。"""
@@ -7,12 +7,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / 'native/tools'), str(ROOT / 'native/tests')]
+sys.path[:0] = [str(ROOT / 'MCUSimulator/tools'), str(ROOT / 'MCUSimulator/tests')]
 from build_fw import CPU, OUT, build, demos  # noqa: E402
 
 EXE = str(OUT / 'qt/mcusim.exe')
 BOARD = {'l476': 'l476g-disco', 'f746': 'f746g-disco'}
-T, N = ROOT / 'tests/firmware', ROOT / 'native/tests/fw'
+T, N = ROOT / 'tests/firmware', ROOT / 'MCUSimulator/tests/fw'
 fails = []
 
 

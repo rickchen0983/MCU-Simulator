@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $ini = Join-Path $Keil 'TOOLS.INI'
 $dll = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\build\native-msvc\mcusim_keil.dll'))
 if (-not (Test-Path $ini)) { throw "找不到 $ini,請用 -Keil 指定 Keil 的安裝資料夾" }
-if (-not $Remove -and -not (Test-Path $dll)) { throw "找不到 $dll,請先執行 native\keil\build.cmd" }
+if (-not $Remove -and -not (Test-Path $dll)) { throw "找不到 $dll,請先執行 MCUSimulator\keil\build.cmd" }
 if (Get-Process UV4 -ErrorAction SilentlyContinue) { throw '請先關閉 Keil µVision:它結束時可能會覆寫 TOOLS.INI' }
 
 # 以 Latin-1 讀寫,保留檔案中原有的每一個位元組;新增的中文名稱使用系統編碼(µVision 不是 Unicode 程式)

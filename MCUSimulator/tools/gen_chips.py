@@ -1,5 +1,5 @@
-"""由電腦上的 STM32CubeMX 資料庫與 CMSIS 標頭產生晶片事實表(native/core/gen/*.inc)。
-用法:python native/tools/gen_chips.py   產物已納入專案,一般建置不需要執行。"""
+"""由電腦上的 STM32CubeMX 資料庫與 CMSIS 標頭產生晶片事實表(MCUSimulator/core/gen/*.inc)。
+用法:python MCUSimulator/tools/gen_chips.py   產物已納入專案,一般建置不需要執行。"""
 import glob, re, sys, xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -119,7 +119,7 @@ def adc_pins(mcu):
 def emit(chip, hdr, gpio, dmaf, mcu):
     base, irq, rcc = header(hdr)
     alias = {'FLASH_R': 'FLASH', 'QSPI_R': 'QUADSPI', 'FMC_R': 'FMC'}
-    o = [f'// 由 native/tools/gen_chips.py 產生,請勿手動編輯。來源:{hdr.name}、{gpio}、{dmaf}、{mcu}', f'static const ChipFacts {chip}Facts = {{', '{']
+    o = [f'// 由 MCUSimulator/tools/gen_chips.py 產生,請勿手動編輯。來源:{hdr.name}、{gpio}、{dmaf}、{mcu}', f'static const ChipFacts {chip}Facts = {{', '{']
     for n, b in base.items():
         n = alias.get(n[:-5], n[:-5])
         if n in ('FLASH', 'FMC', 'QSPI') and b in (0x08000000, 0x60000000, 0x90000000):

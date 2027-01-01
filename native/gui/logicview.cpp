@@ -8,16 +8,18 @@
 #include <algorithm>
 #include <cmath>
 
-LogicView::LogicView(Simulator& s, QWidget* parent) : QWidget(parent), sim(&s) {
-    connect(sim, &Simulator::probesChanged, this, [this] { channelsChanged(); });
-    init();
-}
-LogicView::LogicView(RealLa& l, QWidget* parent) : QWidget(parent), la(&l) {
-    for (int i = 0; i < 8; i++) laProbes[size_t(i)].pin = PinId{-1, i};
-    init();
-}
-void LogicView::init() {
+LogicView::LogicView(QWidget* parent) : QWidget(parent) {
     setMouseTracking(true);
+}
+void LogicView::setSource(Simulator& s) {
+    sim = &s;
+    connect(sim, &Simulator::probesChanged, this, [this] { channelsChanged(); });
+    channelsChanged();
+}
+void LogicView::setSource(RealLa& l) {
+    la = &l;
+    for (int i = 0; i < RealLa::Channels; i++) laProbes[size_t(i)].pin = PinId{-1, i};
+    channelsChanged();
 }
 QString LogicView::formatTime(double ps, double res) {
     const double a = std::abs(ps);

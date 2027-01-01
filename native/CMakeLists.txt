@@ -33,7 +33,8 @@ if(Qt6_FOUND)
   qt_standard_project_setup()
   add_library(mcusim_gui STATIC gui/simulator.h gui/simulator.cpp gui/boards.h gui/boards.cpp gui/boardview.h gui/boardview.cpp
     gui/logicview.h gui/logicview.cpp gui/mainwindow.h gui/mainwindow.cpp gui/keilserver.h gui/keilserver.cpp gui/realla.h gui/realla.cpp
-    gui/wavepanel.h gui/wavepanel.cpp gui/lawindow.h gui/lawindow.cpp)
+    gui/wavepanel.h gui/wavepanel.cpp gui/framespanel.h gui/framespanel.cpp gui/lawindow.h gui/lawindow.cpp
+    gui/mainwindow.ui gui/wavepanel.ui gui/framespanel.ui gui/lawindow.ui)      # 以 Qt Designer 編輯的畫面
   target_include_directories(mcusim_gui PUBLIC gui)
   target_link_libraries(mcusim_gui PUBLIC mcusim_core Qt6::Widgets Qt6::Network)
   if(WIN32)

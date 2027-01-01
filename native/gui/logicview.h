@@ -8,12 +8,13 @@ class LogicView : public QWidget {
     Q_OBJECT
 public:
     // ---- 來源:模擬器的探針,或實體邏輯分析儀(通道 0~7 = 機殼上的 CH1~CH8)----
-    explicit LogicView(Simulator& sim, QWidget* parent = nullptr);
-    explicit LogicView(RealLa& la, QWidget* parent = nullptr);
+    explicit LogicView(QWidget* parent = nullptr);
+    void setSource(Simulator& s);                       // 使用前必須先指定其中一種
+    void setSource(RealLa& l);
     bool real() const { return la != nullptr; }
     std::array<Probe, 8> laProbes;
-    std::array<Probe, 8>& probes() { return la ? laProbes : sim->probes; }
-    const std::array<Probe, 8>& probes() const { return la ? laProbes : sim->probes; }
+    std::array<Probe, 8>& probes() { return sim ? sim->probes : laProbes; }
+    const std::array<Probe, 8>& probes() const { return sim ? sim->probes : laProbes; }
     struct Source { double now; u64 safe; u32 generation; Machine* m; RealLa* la; const TraceChannel* channel(const PinId& p) const { return la ? &la->ch[size_t(p.pin)] : m->channel(p.port, p.pin); } };
     /// 在鎖定來源的情況下存取;safe 之前的邊緣才完整
     template <class F> auto with(F f) {
@@ -60,7 +61,6 @@ protected:
     void leaveEvent(QEvent*) override { hover = {-1, -1}; update(); }
 private:
     struct Decoder { UartDecoder d; u32 gen = ~0u; bool on = false; };
-    void init();
     Simulator* sim = nullptr; RealLa* la = nullptr;      // 兩者擇一
     std::array<Decoder, Simulator::Channels> dec;
     BusDecoder dec2; std::array<int, 4> busLines{-1, -1, -1, -1}; u32 busGen = ~0u;

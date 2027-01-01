@@ -136,9 +136,9 @@ int main(int argc, char** argv) {
         for (int c = 0; c < Simulator::Channels; c++) w.sim.disconnectProbe(c);
         check("載入韌體", w.openFile(QString::fromLocal8Bit(argv[2]))); w.sim.connectProbe(0, {7, 8}); w.sim.connectProbe(1, {7, 7}); w.sim.start(); QTest::qWait(2500);
         w.wave->proto->setCurrentIndex(1); emit w.wave->proto->activated(1); QTest::qWait(1000); w.sim.pause(); QTest::qWait(300);
-        const int n = w.wave->frames->topLevelItemCount(); std::printf("  %s / %s,%d 筆\n", w.wave->busCh[0]->currentText().toUtf8().constData(), w.wave->busCh[1]->currentText().toUtf8().constData(), n);
-        for (int i = std::max(0, n - 4); i < n; i++) std::printf("  %s\n", w.wave->frames->topLevelItem(i)->text(1).toUtf8().constData());
-        if (n > 1) { w.logic->zoomTo(w.wave->frames->topLevelItem(n - 2)->data(0, Qt::UserRole).toDouble() - 3e7, w.wave->frames->topLevelItem(n - 1)->data(0, Qt::UserRole + 1).toDouble() + 3e7); QTest::qWait(60); }
+        const int n = w.framesPanel->frames->topLevelItemCount(); std::printf("  %s / %s,%d 筆\n", w.wave->busCh[0]->currentText().toUtf8().constData(), w.wave->busCh[1]->currentText().toUtf8().constData(), n);
+        for (int i = std::max(0, n - 4); i < n; i++) std::printf("  %s\n", w.framesPanel->frames->topLevelItem(i)->text(1).toUtf8().constData());
+        if (n > 1) { w.logic->zoomTo(w.framesPanel->frames->topLevelItem(n - 2)->data(0, Qt::UserRole).toDouble() - 3e7, w.framesPanel->frames->topLevelItem(n - 1)->data(0, Qt::UserRole + 1).toDouble() + 3e7); QTest::qWait(60); }
         shot("gui-firmware.png"); check("有 I2C 資料", n > 1); return fails != 0;
     }
     check("示範韌體預接 PA5/PA6/PA2", w.sim.channelOf({0, 5}) == 0 && w.sim.channelOf({0, 6}) == 1 && w.sim.channelOf({0, 2}) == 2);
@@ -185,7 +185,7 @@ int main(int argc, char** argv) {
         w.loadDemo();
     };
     auto protocol = [&](int i) { w.wave->proto->setCurrentIndex(i); emit w.wave->proto->activated(i); QTest::qWait(300); };
-    auto frameRows = [&] { QStringList l; for (int i = 0; i < w.wave->frames->topLevelItemCount(); i++) l << w.wave->frames->topLevelItem(i)->text(1); return l; };
+    auto frameRows = [&] { QStringList l; for (int i = 0; i < w.framesPanel->frames->topLevelItemCount(); i++) l << w.framesPanel->frames->topLevelItem(i)->text(1); return l; };
     auto level = [&](const char* n) { int p, b; Machine::parsePin(n, p, b); return w.sim.with([&](Machine& m) { return m.pinLevel(p, b); }); };
     auto speed = [&] { const u64 b = w.sim.with([](Machine& m) { return m.nowPs(); }); QElapsedTimer e; e.start(); QTest::qWait(1000); return double(w.sim.with([](Machine& m) { return m.nowPs(); }) - b) / 1e9 / double(e.elapsed()); };
     auto errors = [&] { return w.sim.with([](Machine& m) { int n = 0; for (const auto& [k, l] : m.logs) { std::printf("  診斷:%s\n", l.msg.c_str()); n++; } return n; }); };
@@ -211,11 +211,11 @@ int main(int argc, char** argv) {
     w.sim.connectProbe(6, {3, 7}); key(Qt::Key_F5); protocol(2);        // PD7 = 陀螺儀 CS;執行中途才選協定
     { const int sck = w.wave->busCh[0]->currentData().toInt(), cs = w.wave->busCh[3]->currentData().toInt(); std::printf("  SPI 通道 SCK %d CS %d 模式 %d 位元 %d\n", sck, cs, w.wave->spiMode->currentIndex(), w.wave->spiBits->value());
       check("SPI 自動找到通道", sck == w.sim.channelOf({3, 1}) && w.wave->busCh[1]->currentData().toInt() == w.sim.channelOf({3, 4}) && w.wave->busCh[2]->currentData().toInt() == w.sim.channelOf({3, 3}) && cs == 6); }
-    check("SPI 清單持續更新", QTest::qWaitFor([&] { return w.wave->frames->topLevelItemCount() > 3; }, 3000)); key(Qt::Key_F5); QTest::qWait(250);
-    { const QStringList l = frameRows(); std::printf("  %s\n", l.last().toUtf8().constData()); emit w.wave->frames->itemClicked(w.wave->frames->topLevelItem(w.wave->frames->topLevelItemCount() - 1), 0); QTest::qWait(60); shot("gui-spi.png");
+    check("SPI 清單持續更新", QTest::qWaitFor([&] { return w.framesPanel->frames->topLevelItemCount() > 3; }, 3000)); key(Qt::Key_F5); QTest::qWait(250);
+    { const QStringList l = frameRows(); std::printf("  %s\n", l.last().toUtf8().constData()); emit w.framesPanel->frames->itemClicked(w.framesPanel->frames->topLevelItem(w.framesPanel->frames->topLevelItemCount() - 1), 0); QTest::qWait(60); shot("gui-spi.png");
       check("所有波形列都看得到", w.logic->height() >= w.logic->minimumSizeHint().height());
       bool good = true; for (const auto& s : l) good &= s.contains("MOSI ") && s.contains("MISO ") && !s.contains('?'); check("SPI 每筆都有 MOSI 與 MISO,沒有殘缺", good); }
-    protocol(0); check("關閉協定解析", !w.wave->busCh[0]->isVisible() && w.wave->frames->topLevelItemCount() == 0);
+    protocol(0); check("關閉協定解析", !w.wave->busCh[0]->isVisible() && w.framesPanel->frames->topLevelItemCount() == 0);
 
     std::printf("F746G-DISCO\n");
     pick("f746g-disco"); check("換板並載入示範", w.sim.board() == "f746g-disco" && w.sim.loaded());
@@ -237,43 +237,43 @@ int main(int argc, char** argv) {
     { const QStringList l = frameRows(); std::printf("  %d 筆:%s\n", int(l.size()), l.mid(0, 4).join(" | ").toUtf8().constData());
       check("I2C 自動找到 SDA = PH8、SCL = PH7", w.wave->busCh[0]->currentData().toInt() == w.sim.channelOf({7, 8}) && w.wave->busCh[1]->currentData().toInt() == w.sim.channelOf({7, 7}));
       check("I2C 讀出觸控晶片 ID", l.size() > 3 && l[0].startsWith("寫 0x38: A8") && l[1].startsWith("讀 0x38: 51"));
-      emit w.wave->frames->itemClicked(w.wave->frames->topLevelItem(0), 0); QTest::qWait(60); shot("gui-i2c.png"); }
+      emit w.framesPanel->frames->itemClicked(w.framesPanel->frames->topLevelItem(0), 0); QTest::qWait(60); shot("gui-i2c.png"); }
     {   // 實體 LA:以合成取樣代替裝置,CH1 = SDA、CH2 = SCL,4 MHz
         std::vector<u8> s(4000, 0xFF); auto put = [&](bool d, bool c) { s.insert(s.end(), 10, u8(0xFC | (c ? 2 : 0) | (d ? 1 : 0))); };
         auto start = [&] { put(1, 1); put(0, 1); put(0, 0); }; auto byte = [&](int v, bool nack) { for (int i = 8; i >= 0; i--) { const bool b = i ? v >> (i - 1) & 1 : nack; put(b, 0); put(b, 1); put(b, 1); put(b, 0); } };
         for (int k = 0; k < 50; k++) { start(); byte(0x70, false); byte(0x02, false); put(1, 0); start(); byte(0x71, false); byte(0x5A, true); put(0, 0); put(0, 1); put(1, 1); s.insert(s.end(), 3000, 0xFF); }
         LaWindow& l = w.lab; for (QAction* x : w.findChildren<QAction*>()) if (x->text() == "實體 LA…") x->trigger();
         QTest::qWait(100); check("實體 LA 開在獨立視窗,主視窗不變", l.isVisible() && l.isWindow() && !w.logic->real() && frameRows().size() > 3);
-        const int rows0 = w.wave->frames->topLevelItemCount(); l.la.begin(4000000);
+        const int rows0 = w.framesPanel->frames->topLevelItemCount(); l.la.begin(4000000);
         for (size_t o = 0; o < s.size(); o += 997) l.la.ingest(&s[o], std::min<size_t>(997, s.size() - o));
         l.wave->proto->setCurrentIndex(1); emit l.wave->proto->activated(1); QTest::qWait(300);
-        auto* f = l.wave->frames; std::printf("  LA %d 筆:%s\n", f->topLevelItemCount(), f->topLevelItem(0)->text(1).toUtf8().constData());
+        auto* f = l.framesPanel->frames; std::printf("  LA %d 筆:%s\n", f->topLevelItemCount(), f->topLevelItem(0)->text(1).toUtf8().constData());
         check("實體 LA:自動分辨 SDA / SCL 並解析", f->isVisible() && f->topLevelItemCount() == 100 && f->topLevelItem(0)->text(1) == "寫 0x38: 02" && f->topLevelItem(1)->text(1) == "讀 0x38: 5A" && l.wave->busCh[0]->currentData().toInt() == 0 && l.wave->busCh[1]->currentData().toInt() == 1);
         check("實體 LA:時間依取樣率換算", std::abs(l.logic->now() - double(s.size()) * 250000) < 1);
         for (int i = 2; i < 8; i++) l.show8[i]->click(); emit f->itemClicked(f->topLevelItem(0), 0); QTest::qWait(60); l.grab().save(dir + "/gui-la-i2c.png");
         // 搜尋、量測、儲存與開啟
-        l.wave->search->setText("讀 0x38"); check("搜尋解析結果", l.wave->find(1) && l.wave->found->text() == "第 2 / 100 筆" && l.wave->find(1) && l.wave->found->text() == "第 4 / 100 筆" && l.wave->find(-1) && l.wave->found->text() == "第 2 / 100 筆"); l.wave->search->setText("99 99"); check("搜尋不到時提示", !l.wave->find(1) && l.wave->found->text() == "找不到");
+        l.framesPanel->search->setText("讀 0x38"); check("搜尋解析結果", l.framesPanel->find(1) && l.framesPanel->found->text() == "第 2 / 100 筆" && l.framesPanel->find(1) && l.framesPanel->found->text() == "第 4 / 100 筆" && l.framesPanel->find(-1) && l.framesPanel->found->text() == "第 2 / 100 筆"); l.framesPanel->search->setText("99 99"); check("搜尋不到時提示", !l.framesPanel->find(1) && l.framesPanel->found->text() == "找不到");
         l.tabs->setCurrentIndex(0); QTest::qWait(800); std::printf("  CH2 %s %s %s\n", l.table->item(1, 0)->text().toUtf8().constData(), l.table->item(1, 2)->text().toUtf8().constData(), l.table->item(1, 3)->text().toUtf8().constData()); check("量測表", l.table->rowCount() == 2 && l.table->item(1, 0)->text().endsWith("kHz")); l.grab().save(dir + "/gui-la-measure.png");
         { const QString path = dir + "/test.mcula"; const auto keep = l.la.ch; const double end = l.logic->now(); check("儲存", l.saveFile(path)); l.la.clear(); QTest::qWait(300); check("清除後沒有資料", l.logic->now() == 0); check("重新開啟", l.openFile(path) && l.logic->now() == end && f->topLevelItemCount() == 100);
           bool same = true; for (size_t i = 0; i < 8; i++) { same &= keep[i].edges.size() == l.la.ch[i].edges.size(); for (size_t k = 0; same && k < keep[i].edges.size(); k++) same &= keep[i].edges[k].ps == l.la.ch[i].edges[k].ps && keep[i].edges[k].level == l.la.ch[i].edges[k].level; } check("重新開啟後波形完全相同", same);
           QFile q(path); (void)q.open(QIODevice::ReadWrite); q.resize(q.size() - 9); q.close(); check("損毀的檔案:拒絕並保留目前波形", !l.openFile(path) && l.logic->now() == end && l.notice->isVisible()); QFile::remove(path); }
         for (int i = 3; i < 6; i++) { l.wave->proto->setCurrentIndex(i); emit l.wave->proto->activated(i); QTest::qWait(60); } l.wave->proto->setCurrentIndex(1); emit l.wave->proto->activated(1); QTest::qWait(60);
         std::printf("  %s | %s\n", l.device->text().toUtf8().constData(), l.ports->text().toUtf8().constData()); check("顯示 LA 與 COM port 狀態", l.device->text().startsWith("LA:") && l.ports->text().startsWith("COM port:"));
-        l.la.clear(); QTest::qWait(300); check("實體 LA:清除記錄,不影響模擬波形", f->topLevelItemCount() == 0 && w.wave->frames->topLevelItemCount() == rows0);
+        l.la.clear(); QTest::qWait(300); check("實體 LA:清除記錄,不影響模擬波形", f->topLevelItemCount() == 0 && w.framesPanel->frames->topLevelItemCount() == rows0);
         l.close(); check("關閉實體 LA 視窗", !l.isVisible() && w.isVisible());
         const bool own = w.isActiveWindow(); w.activateWindow(); const bool active = QTest::qWaitForWindowActive(&w, 2000); std::printf("  主視窗焦點:關閉後 %d,啟用後 %d\n", own, active);
     }
     std::swap(w.sim.probes[3], w.sim.probes[4]); emit w.sim.probesChanged(); QTest::qWait(50); check("SDA / SCL 接反時不會當掉", true); std::swap(w.sim.probes[3], w.sim.probes[4]); emit w.sim.probesChanged();
     key(Qt::Key_F5); QTest::qWait(400); w.wave->hold->click(); QTest::qWait(300);
-    { auto state = [&] { return std::pair{w.wave->frames->topLevelItemCount(), w.wave->frames->topLevelItem(w.wave->frames->topLevelItemCount() - 1)->text(0)}; };
+    { auto state = [&] { return std::pair{w.framesPanel->frames->topLevelItemCount(), w.framesPanel->frames->topLevelItem(w.framesPanel->frames->topLevelItemCount() - 1)->text(0)}; };
       auto time = [&] { return w.sim.with([](Machine& m) { return m.nowPs(); }); }; auto picture = [&] { return w.logic->grab().toImage(); };
       const auto s0 = state(); const u64 t0 = time(); const QImage p0 = picture(); QTest::qWait(700); const QImage p1 = picture();
       check("暫停顯示:清單與波形不動,韌體繼續執行", state() == s0 && p0 == p1 && time() > t0 + 500'000'000'000 && w.sim.isRunning()); shot("gui-hold.png");
       protocol(1); check("暫停中重新解析,只含暫停前的資料", state() == s0);
       w.wave->hold->click(); QTest::qWait(400); check("繼續顯示:補上暫停期間的資料並跟隨最新", state().second != s0.second && w.logic->follow && state().first >= s0.first);
       w.wave->hold->click(); w.sim.reset(); QTest::qWait(400); check("重置後自動解除暫停", !w.logic->frozen() && !w.wave->hold->isChecked()); QTest::qWait(300); key(Qt::Key_F5); QTest::qWait(250); }
-    w.wave->busCh[1]->setCurrentIndex(0); emit w.wave->busCh[1]->activated(0); QTest::qWait(50); check("未指定 SCL 時沒有結果", w.wave->frames->topLevelItemCount() == 0); shot("gui-i2c-missing.png");
-    w.sim.halt(); w.sim.with([](Machine& m) { m.clearTrace(); }); protocol(1); check("清除記錄後清單也清空", w.wave->frames->topLevelItemCount() == 0);
+    w.wave->busCh[1]->setCurrentIndex(0); emit w.wave->busCh[1]->activated(0); QTest::qWait(50); check("未指定 SCL 時沒有結果", w.framesPanel->frames->topLevelItemCount() == 0); shot("gui-i2c-missing.png");
+    w.sim.halt(); w.sim.with([](Machine& m) { m.clearTrace(); }); protocol(1); check("清除記錄後清單也清空", w.framesPanel->frames->topLevelItemCount() == 0);
     const QString other = QStringLiteral(SRC_DIR "/../build/demo.elf");
     check("手動選板後載入其他板的韌體:不換板,只提醒", w.openFile(other) && w.sim.board() == "f746g-disco" && w.notice->text().contains("F030") && w.boards->currentData() == "f746g-disco");
     w.chosen = false;

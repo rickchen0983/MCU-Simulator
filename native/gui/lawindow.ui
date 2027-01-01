@@ -1,0 +1,716 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>LaWindow</class>
+ <widget class="QWidget" name="LaWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1320</width>
+    <height>620</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>實體 LA — 邏輯分析儀</string>
+  </property>
+  <layout class="QVBoxLayout" name="laLayout" stretch="0,0,0,1,0">
+   <property name="spacing">
+    <number>2</number>
+   </property>
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="notice">
+     <property name="text">
+      <string/>
+     </property>
+     <property name="textFormat">
+      <enum>Qt::TextFormat::PlainText</enum>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="margin">
+      <number>7</number>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="captureBar">
+     <property name="leftMargin">
+      <number>6</number>
+     </property>
+     <property name="topMargin">
+      <number>6</number>
+     </property>
+     <property name="rightMargin">
+      <number>6</number>
+     </property>
+     <property name="bottomMargin">
+      <number>2</number>
+     </property>
+     <item>
+      <widget class="QPushButton" name="run">
+       <property name="text">
+        <string>開始擷取</string>
+       </property>
+       <property name="toolTip">
+        <string>F5</string>
+       </property>
+       <property name="shortcut">
+        <string notr="true">F5</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="rateLabel">
+       <property name="text">
+        <string>取樣率</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="rate">
+       <property name="currentIndex">
+        <number>2</number>
+       </property>
+       <property name="toolTip">
+        <string>至少選訊號頻率的 4 倍,建議 10 倍</string>
+       </property>
+       <item>
+        <property name="text">
+         <string>1 MHz</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>2 MHz</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>4 MHz</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>8 MHz</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>12 MHz</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>24 MHz</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacer4">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Policy::Fixed</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>8</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="showLabel">
+       <property name="text">
+        <string>顯示通道</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show1">
+       <property name="text">
+        <string>CH1</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show2">
+       <property name="text">
+        <string>CH2</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show3">
+       <property name="text">
+        <string>CH3</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show4">
+       <property name="text">
+        <string>CH4</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show5">
+       <property name="text">
+        <string>CH5</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show6">
+       <property name="text">
+        <string>CH6</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show7">
+       <property name="text">
+        <string>CH7</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="show8">
+       <property name="text">
+        <string>CH8</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>48</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="toolTip">
+        <string>顯示或隱藏這個通道(編號同機殼標示)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacer5">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>20</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="openButton">
+       <property name="text">
+        <string>開啟…</string>
+       </property>
+       <property name="toolTip">
+        <string>重新開啟之前儲存的 LA 記錄</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="saveButton">
+       <property name="text">
+        <string>儲存…</string>
+       </property>
+       <property name="toolTip">
+        <string>儲存全部通道,之後可以重新開啟、解析</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="triggerBar" stretch="0,0,0,0,0,0,0,0,1">
+     <property name="leftMargin">
+      <number>6</number>
+     </property>
+     <property name="topMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>6</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
+     <item>
+      <widget class="QLabel" name="trigLabel">
+       <property name="text">
+        <string>觸發</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="trigCh">
+       <property name="toolTip">
+        <string>等到這個通道出現指定的邊緣才保留記錄;下次開始擷取時生效</string>
+       </property>
+       <item>
+        <property name="text">
+         <string>不使用</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH1</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH2</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH3</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH4</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH5</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH6</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH7</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CH8</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="trigEdge">
+       <property name="currentIndex">
+        <number>1</number>
+       </property>
+       <item>
+        <property name="text">
+         <string>上升緣</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>下降緣</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>任一邊緣</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="beforeLabel">
+       <property name="text">
+        <string>保留觸發前</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="trigBefore">
+       <property name="currentIndex">
+        <number>2</number>
+       </property>
+       <item>
+        <property name="text">
+         <string>0</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>1 ms</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>10 ms</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>100 ms</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>1 s</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="afterLabel">
+       <property name="text">
+        <string>觸發後記錄</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="trigAfter">
+       <property name="currentIndex">
+        <number>3</number>
+       </property>
+       <item>
+        <property name="text">
+         <string>直到停止</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>1 ms</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>10 ms</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>100 ms</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>1 s</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>10 s</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacer6">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Policy::Fixed</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>12</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="state">
+       <property name="text">
+        <string>尚未擷取</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QSplitter" name="splitter">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+     <widget class="WavePanel" name="wave"/>
+     <widget class="QTabWidget" name="tabs">
+      <property name="currentIndex">
+       <number>0</number>
+      </property>
+      <widget class="QWidget" name="measureTab">
+       <attribute name="title">
+        <string>量測</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="measureLayout" stretch="0,1">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="range">
+          <property name="text">
+           <string/>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+          <property name="margin">
+           <number>4</number>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QTableWidget" name="table">
+          <property name="editTriggers">
+           <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+          </property>
+          <column>
+           <property name="text">
+            <string>頻率</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>週期</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Duty</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>高電位寬度</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>低電位寬度</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>邊緣數</string>
+           </property>
+          </column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="FramesPanel" name="framesPanel">
+       <attribute name="title">
+        <string>協定解析</string>
+       </attribute>
+      </widget>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="footer" stretch="0,0,1">
+     <property name="leftMargin">
+      <number>8</number>
+     </property>
+     <property name="topMargin">
+      <number>2</number>
+     </property>
+     <property name="rightMargin">
+      <number>8</number>
+     </property>
+     <property name="bottomMargin">
+      <number>4</number>
+     </property>
+     <item>
+      <widget class="QLabel" name="device">
+       <property name="text">
+        <string>LA:</string>
+       </property>
+       <property name="textFormat">
+        <enum>Qt::TextFormat::PlainText</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacer7">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Policy::Fixed</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>24</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="ports">
+       <property name="text">
+        <string>COM port:</string>
+       </property>
+       <property name="textFormat">
+        <enum>Qt::TextFormat::PlainText</enum>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>WavePanel</class>
+   <extends>QWidget</extends>
+   <header>wavepanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>FramesPanel</class>
+   <extends>QWidget</extends>
+   <header>framespanel.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

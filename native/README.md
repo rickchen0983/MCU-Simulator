@@ -85,6 +85,23 @@
 - MPU 設定不會生效;Stop / Standby 視同一般休眠;感測器讀值固定;QSPI 腳位沒有波形。
 - 浮點運算只支援預設的捨入模式。
 
+## 修改畫面
+
+視窗的配置以 Qt Designer 編輯,程式碼只負責按下之後的動作:
+
+| 畫面檔 | 內容 | 對應的程式 |
+|---|---|---|
+| `gui/mainwindow.ui` | 主視窗 | `gui/mainwindow.cpp` |
+| `gui/wavepanel.ui` | 波形工具列與協定設定 | `gui/wavepanel.cpp` |
+| `gui/framespanel.ui` | 協定解析清單與搜尋 | `gui/framespanel.cpp` |
+| `gui/lawindow.ui` | 實體 LA 視窗 | `gui/lawindow.cpp` |
+
+用 `D:\Qt\6.8.3\msvc2022_64\bin\designer.exe` 開啟 `.ui` 檔,修改後重新建置即可。
+
+- 程式以 `objectName`(例如 `runButton`)找到元件;改名或刪除元件時,程式也要一起修改。
+- 下拉選單的項目順序與 `.cpp` 開頭的數值表對應;增減項目時兩邊都要改。
+- 板子圖與波形是自行繪製的元件(`BoardView`、`LogicView`),在 Designer 中顯示為空白區域。它們的內容要在 `gui/boardview.cpp`、`gui/logicview.cpp` 修改。
+
 ## 程式結構
 
 `core/` 模擬核心(不依賴 Qt;晶片定義在 `stm32f030.cpp`、`stm32big.cpp`)、`cli/` 命令列、`gui/` 圖形介面(板子定義在 `boards.cpp`)、`keil/` Keil 除錯驅動(32 位元 DLL,經具名管道連到 `gui/keilserver.cpp`)。

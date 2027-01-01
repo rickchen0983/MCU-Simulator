@@ -7,7 +7,8 @@
 class BoardView : public QWidget {
     Q_OBJECT
 public:
-    explicit BoardView(Simulator& sim, QWidget* parent = nullptr);
+    explicit BoardView(QWidget* parent = nullptr);
+    void setSimulator(Simulator& s);            // 使用前必須先呼叫
     QSize sizeHint() const override { return {760, 560}; }
     QSize minimumSizeHint() const override { return {460, 340}; }
     void refresh();                             // 讀取目前電位並重畫
@@ -28,8 +29,8 @@ protected:
     void leaveEvent(QEvent*) override;
 private:
     struct Live { Level level = Level::Z; int mode = 0; QString detail; };
-    Simulator& sim;
-    const BoardDef* d; std::vector<Live> live;
+    Simulator* sim = nullptr;
+    const BoardDef* d = nullptr; std::vector<Live> live;
     std::vector<double> duty; std::array<u16, 6> digits{}; int bars = 0; bool glassOn = false, screenOn = false, touching = false; QImage screen;
     int pressed = -1, hoverBtn = -1;
     int hoverPin = -1, hoverCh = -1, dragCh = -1, dragPin = -1;

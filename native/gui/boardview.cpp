@@ -5,14 +5,17 @@
 #include <QMouseEvent>
 #include <QPainterPath>
 
-BoardView::BoardView(Simulator& s, QWidget* parent) : QWidget(parent), sim(s) {
+BoardView::BoardView(QWidget* parent) : QWidget(parent) {
     setMouseTracking(true);
+}
+void BoardView::setSimulator(Simulator& s) {
+    sim = &s;
     setBoard();
-    connect(&sim, &Simulator::boardChanged, this, [this] { setBoard(); refresh(); });
-    connect(&sim, &Simulator::probesChanged, this, [this] { update(); });
+    connect(sim, &Simulator::boardChanged, this, [this] { setBoard(); refresh(); });
+    connect(sim, &Simulator::probesChanged, this, [this] { update(); });
 }
 void BoardView::setBoard() {
-    d = &boardDef(sim.board()); live.assign(d->pins.size(), {}); duty.assign(d->leds.size(), 0);
+    d = &boardDef(sim->board()); live.assign(d->pins.size(), {}); duty.assign(d->leds.size(), 0);
     pressed = hoverBtn = hoverPin = hoverCh = dragCh = dragPin = -1; touching = glassOn = screenOn = false; digits = {}; bars = 0;
 }
 QTransform BoardView::map() const {
@@ -36,7 +39,7 @@ int BoardView::channelAt(QPointF q) const { for (int c = 0; c < Simulator::Chann
 int BoardView::buttonAt(QPointF q) const { for (size_t i = 0; i < d->buttons.size(); i++) if (d->buttons[i].area.containsPoint(q, Qt::WindingFill)) return int(i); return -1; }
 
 void BoardView::refresh() {
-    sim.with([&](Machine& m) {
+    sim->with([&](Machine& m) {
         for (size_t i = 0; i < d->pins.size(); i++) {
             if (!d->pins[i].id) continue;
             const auto [po, n] = *d->pins[i].id; Gpio& g = *m.gpio[size_t(po)];
@@ -105,7 +108,7 @@ void BoardView::paintEvent(QPaintEvent*) {
     if (!d->glass.isNull()) paintGlass(k);
     if (!d->screen.isNull()) {
         p.fillRect(d->screen, Qt::black);
-        if (screenOn && !screen.isNull()) p.drawImage(d->screen, screen); else text(d->screen, Qt::AlignCenter, sim.loaded() ? "螢幕未啟用" : "", 2.6, QColor("#59656c"));
+        if (screenOn && !screen.isNull()) p.drawImage(d->screen, screen); else text(d->screen, Qt::AlignCenter, sim->loaded() ? "螢幕未啟用" : "", 2.6, QColor("#59656c"));
     }
     // 按鍵與 LED
     auto round = [&](QRectF r, const QColor& c, bool down) {
@@ -138,7 +141,7 @@ void BoardView::paintEvent(QPaintEvent*) {
     }
     for (size_t i = 0; i < d->pins.size(); i++) {
         const auto& b = d->pins[i];
-        const int ch = b.id ? sim.channelOf(*b.id) : -1; const bool hot = int(i) == hoverPin && b.id;
+        const int ch = b.id ? sim->channelOf(*b.id) : -1; const bool hot = int(i) == hoverPin && b.id;
         QColor c("#5b666d");
         if (b.id) c = live[i].mode == 3 ? QColor("#7f6bb0") : live[i].level == Level::High ? QColor("#41d06f") : live[i].level == Level::Low ? QColor("#d9c37a") : QColor("#a8b1b6");
         const bool pad = b.connector == "板上訊號";
@@ -160,16 +163,16 @@ void BoardView::paintEvent(QPaintEvent*) {
     p.setPen(QPen(QColor("#0b1215"), 0.3)); p.setBrush(QColor("#2b343a")); p.drawRoundedRect(kLa, 1.6, 1.6);
     text({kLa.left(), kLa.top() + 1.2, kLa.width(), 3}, Qt::AlignCenter, "邏輯分析儀", 2.2, QColor("#e6ecef"), true);
     for (int c = 0; c < Simulator::Channels; c++) {
-        const QPointF q = chPos(c); const auto& pr = sim.probes[size_t(c)];
+        const QPointF q = chPos(c); const auto& pr = sim->probes[size_t(c)];
         if (c == hoverCh || c == dragCh) { p.setPen(Qt::NoPen); p.setBrush(QColor(255, 255, 255, 28)); p.drawRect(QRectF(q.x(), q.y() - 2.1, kLa.width(), 4.2)); }
         p.setPen(QPen(Simulator::color(c), 0.5)); p.setBrush(pr.pin ? Simulator::color(c) : QColor("#2b343a")); p.drawEllipse(q, 1.1, 1.1);
         text({q.x() + 2.4, q.y() - 1.5, 16, 3}, Qt::AlignLeft | Qt::AlignVCenter, pr.pin ? QStringLiteral("CH%1  %2").arg(c).arg(pr.pin->name()) : QStringLiteral("CH%1  –").arg(c), 2.1, pr.pin ? QColor("#ffffff") : QColor("#93a1a9"), pr.pin.has_value());
     }
     for (int c = 0; c < Simulator::Channels; c++) {
-        if (!sim.probes[size_t(c)].pin) continue;
+        if (!sim->probes[size_t(c)].pin) continue;
         // 同一腳位可能出現在兩個排針:接到離分析儀較近的那一個
         const BoardPin* best = nullptr;
-        for (const auto& b : d->pins) if (b.id == sim.probes[size_t(c)].pin && (!best || b.pos.x() > best->pos.x())) best = &b;
+        for (const auto& b : d->pins) if (b.id == sim->probes[size_t(c)].pin && (!best || b.pos.x() > best->pos.x())) best = &b;
         if (best) drawWire(p, chPos(c), best->pos, Simulator::color(c), false);
     }
     if (dragCh >= 0) drawWire(p, chPos(dragCh), hoverPin >= 0 ? d->pins[size_t(hoverPin)].pos : dragPos, Simulator::color(dragCh), true);
@@ -177,7 +180,7 @@ void BoardView::paintEvent(QPaintEvent*) {
 
 void BoardView::setButton(int i) {
     if (pressed == i) return;
-    sim.with([&](Machine& m) {
+    sim->with([&](Machine& m) {
         if (pressed >= 0) { const auto& b = d->buttons[size_t(pressed)]; m.setPin(b.pin.port, b.pin.pin, b.idle); }
         if (i >= 0) { const auto& b = d->buttons[size_t(i)]; m.setPin(b.pin.port, b.pin.pin, b.active); }
     });
@@ -187,7 +190,7 @@ void BoardView::setButton(int i) {
 void BoardView::touch(QPointF q, bool down) {
     touching = down;
     const int x = std::clamp(int((q.x() - d->screen.left()) * 480 / d->screen.width()), 0, 479), y = std::clamp(int((q.y() - d->screen.top()) * 272 / d->screen.height()), 0, 271);
-    sim.with([&](Machine& m) { if (auto* f = dynamic_cast<Stm32f746*>(&m)) f->touch(down ? std::vector<Ft5336::Point>{{x, y}} : std::vector<Ft5336::Point>{}); });
+    sim->with([&](Machine& m) { if (auto* f = dynamic_cast<Stm32f746*>(&m)) f->touch(down ? std::vector<Ft5336::Point>{{x, y}} : std::vector<Ft5336::Point>{}); });
 }
 void BoardView::mousePressEvent(QMouseEvent* e) {
     if (e->button() != Qt::LeftButton) return;
@@ -221,11 +224,11 @@ void BoardView::mouseReleaseEvent(QMouseEvent* e) {
     const QPointF q = map().inverted().map(e->position());
     if (touching) { touch(q, false); return; }
     const int target = pinAt(q);
-    if (dragCh >= 0) { if (target >= 0 && d->pins[size_t(target)].id) sim.connectProbe(dragCh, *d->pins[size_t(target)].id); }
+    if (dragCh >= 0) { if (target >= 0 && d->pins[size_t(target)].id) sim->connectProbe(dragCh, *d->pins[size_t(target)].id); }
     else if (dragPin >= 0) {
         const PinId id = *d->pins[size_t(dragPin)].id; const int onCh = channelAt(q);
-        if (onCh >= 0) sim.connectProbe(onCh, id);
-        else if (target == dragPin && sim.channelOf(id) < 0) { const int c = sim.freeChannel(); if (c >= 0) sim.connectProbe(c, id); else emit hint("8 個通道都已使用,請先拔除一個"); }
+        if (onCh >= 0) sim->connectProbe(onCh, id);
+        else if (target == dragPin && sim->channelOf(id) < 0) { const int c = sim->freeChannel(); if (c >= 0) sim->connectProbe(c, id); else emit hint("8 個通道都已使用,請先拔除一個"); }
     }
     dragCh = dragPin = -1;
     update();
@@ -238,16 +241,16 @@ void BoardView::contextMenuEvent(QContextMenuEvent* e) {
         const PinId id = *d->pins[size_t(i)].id;
         QMenu* to = menu.addMenu("接到通道");
         for (int c = 0; c < Simulator::Channels; c++) {
-            const auto& pr = sim.probes[size_t(c)];
-            to->addAction(pr.pin ? QStringLiteral("CH%1(取代 %2)").arg(c).arg(pr.pin->name()) : QStringLiteral("CH%1").arg(c), [this, c, id] { sim.connectProbe(c, id); });
+            const auto& pr = sim->probes[size_t(c)];
+            to->addAction(pr.pin ? QStringLiteral("CH%1(取代 %2)").arg(c).arg(pr.pin->name()) : QStringLiteral("CH%1").arg(c), [this, c, id] { sim->connectProbe(c, id); });
         }
-        if (const int c = sim.channelOf(id); c >= 0) menu.addAction(QStringLiteral("拔除 CH%1").arg(c), [this, c] { sim.disconnectProbe(c); });
+        if (const int c = sim->channelOf(id); c >= 0) menu.addAction(QStringLiteral("拔除 CH%1").arg(c), [this, c] { sim->disconnectProbe(c); });
         menu.addSeparator();
-        const Level now = sim.with([&](Machine& m) { return m.gpio[size_t(id.port)]->ext[size_t(id.pin)]; });
+        const Level now = sim->with([&](Machine& m) { return m.gpio[size_t(id.port)]->ext[size_t(id.pin)]; });
         const std::pair<const char*, Level> opts[] = {{"外部輸入:浮接", Level::Z}, {"外部輸入:1 (VDD)", Level::High}, {"外部輸入:0 (GND)", Level::Low}};
-        for (auto [t, l] : opts) { QAction* a = menu.addAction(QString::fromUtf8(t), [this, id, l = l] { sim.with([&](Machine& m) { m.setPin(id.port, id.pin, l); }); }); a->setCheckable(true); a->setChecked(now == l); }
-    } else if (const int c = channelAt(q); c >= 0 && sim.probes[size_t(c)].pin) {
-        menu.addAction(QStringLiteral("拔除 CH%1").arg(c), [this, c] { sim.disconnectProbe(c); });
+        for (auto [t, l] : opts) { QAction* a = menu.addAction(QString::fromUtf8(t), [this, id, l = l] { sim->with([&](Machine& m) { m.setPin(id.port, id.pin, l); }); }); a->setCheckable(true); a->setChecked(now == l); }
+    } else if (const int c = channelAt(q); c >= 0 && sim->probes[size_t(c)].pin) {
+        menu.addAction(QStringLiteral("拔除 CH%1").arg(c), [this, c] { sim->disconnectProbe(c); });
     } else return;
     menu.exec(e->globalPos());
 }

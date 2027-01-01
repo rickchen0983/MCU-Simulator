@@ -1,0 +1,490 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>WavePanel</class>
+ <widget class="QWidget" name="WavePanel">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1100</width>
+    <height>320</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>波形</string>
+  </property>
+  <layout class="QVBoxLayout" name="waveLayout" stretch="0,0,1">
+   <property name="spacing">
+    <number>2</number>
+   </property>
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <layout class="QHBoxLayout" name="waveBar" stretch="0,0,0,0,0,0,0,0,0,1">
+     <property name="leftMargin">
+      <number>6</number>
+     </property>
+     <property name="topMargin">
+      <number>4</number>
+     </property>
+     <property name="rightMargin">
+      <number>6</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
+     <item>
+      <widget class="QLabel" name="title">
+       <property name="text">
+        <string>&lt;b&gt;波形&lt;/b&gt;</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="followButton">
+       <property name="text">
+        <string>跟隨最新</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="hold">
+       <property name="text">
+        <string>暫停顯示</string>
+       </property>
+       <property name="checkable">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="fitButton">
+       <property name="text">
+        <string>顯示全部</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="clearButton">
+       <property name="text">
+        <string>清除記錄</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="exportButton">
+       <property name="text">
+        <string>匯出…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacer2">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Policy::Fixed</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>8</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="protoLabel">
+       <property name="text">
+        <string>協定解析</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="proto">
+       <item>
+        <property name="text">
+         <string>關閉</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>I2C</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>SPI</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>CAN</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>I2S</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>1-Wire</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="info">
+       <property name="text">
+        <string/>
+       </property>
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Ignored" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QWidget" name="busBar">
+     <layout class="QHBoxLayout" name="busLayout">
+      <property name="leftMargin">
+       <number>6</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>6</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="busLabel0">
+        <property name="text">
+         <string>訊號 1</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="busCh0">
+        <property name="sizeAdjustPolicy">
+         <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="busLabel1">
+        <property name="text">
+         <string>訊號 2</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="busCh1">
+        <property name="sizeAdjustPolicy">
+         <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="busLabel2">
+        <property name="text">
+         <string>訊號 3</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="busCh2">
+        <property name="sizeAdjustPolicy">
+         <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="busLabel3">
+        <property name="text">
+         <string>訊號 4</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="busCh3">
+        <property name="sizeAdjustPolicy">
+         <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="spiOnly">
+        <layout class="QHBoxLayout" name="spiLayout">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QComboBox" name="spiMode">
+           <item>
+            <property name="text">
+             <string>模式 0 (CPOL=0 CPHA=0)</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>模式 1 (CPOL=0 CPHA=1)</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>模式 2 (CPOL=1 CPHA=0)</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>模式 3 (CPOL=1 CPHA=1)</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item>
+          <widget class="QSpinBox" name="spiBits">
+           <property name="suffix">
+            <string> 位元</string>
+           </property>
+           <property name="minimum">
+            <number>4</number>
+           </property>
+           <property name="maximum">
+            <number>16</number>
+           </property>
+           <property name="value">
+            <number>8</number>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="spiOrder">
+           <item>
+            <property name="text">
+             <string>MSB 先</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>LSB 先</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="i2sOnly">
+        <layout class="QHBoxLayout" name="i2sLayout">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QComboBox" name="i2sMode">
+           <item>
+            <property name="text">
+             <string>標準 (Philips)</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>靠左對齊</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="i2sBits">
+           <item>
+            <property name="text">
+             <string>16 位元</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>24 位元</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>32 位元</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="canOnly">
+        <layout class="QHBoxLayout" name="canLayout">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QComboBox" name="canRate">
+           <property name="currentIndex">
+            <number>8</number>
+           </property>
+           <property name="toolTip">
+            <string>量測點須為 CAN 收發器的 RXD / TXD(3.3 V 邏輯),不可直接接 CANH / CANL</string>
+           </property>
+           <item>
+            <property name="text">
+             <string>10 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>20 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>33.333 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>50 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>83.333 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>100 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>125 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>250 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>500 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>800 kbit/s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>1000 kbit/s</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="autoButton">
+        <property name="text">
+         <string>自動判斷</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="spacer3">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>20</width>
+          <height>10</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="LogicView" name="logic">
+     <property name="toolTip">
+      <string>滾輪縮放,拖曳平移
+點一下放游標 A,Shift+點一下放游標 B(自動吸附邊緣)
+右鍵設定 UART 解碼</string>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>LogicView</class>
+   <extends>QWidget</extends>
+   <header>logicview.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

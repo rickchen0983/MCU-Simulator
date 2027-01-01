@@ -1,0 +1,529 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1360</width>
+    <height>900</height>
+   </rect>
+  </property>
+  <property name="acceptDrops">
+   <bool>true</bool>
+  </property>
+  <property name="windowTitle">
+   <string>MCU 模擬器</string>
+  </property>
+  <widget class="QWidget" name="central">
+   <layout class="QVBoxLayout" name="centralLayout" stretch="0,0,1">
+    <property name="spacing">
+     <number>0</number>
+    </property>
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
+    <item>
+     <layout class="QHBoxLayout" name="controlBar">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <property name="leftMargin">
+       <number>8</number>
+      </property>
+      <property name="topMargin">
+       <number>4</number>
+      </property>
+      <property name="rightMargin">
+       <number>8</number>
+      </property>
+      <property name="bottomMargin">
+       <number>4</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="boardLabel">
+        <property name="text">
+         <string>開發板</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="boards">
+        <property name="toolTip">
+         <string>開發板;選擇後固定使用這塊板子;未選擇時依韌體自動切換</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="line1">
+        <property name="frameShape">
+         <enum>QFrame::Shape::VLine</enum>
+        </property>
+        <property name="frameShadow">
+         <enum>QFrame::Shadow::Sunken</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="openButton">
+        <property name="text">
+         <string>載入韌體…</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="reloadButton">
+        <property name="text">
+         <string>重新讀取</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="demoButton">
+        <property name="text">
+         <string>示範韌體</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="line2">
+        <property name="frameShape">
+         <enum>QFrame::Shape::VLine</enum>
+        </property>
+        <property name="frameShadow">
+         <enum>QFrame::Shadow::Sunken</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="runButton">
+        <property name="text">
+         <string>執行</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="stepButton">
+        <property name="text">
+         <string>單步</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="resetButton">
+        <property name="text">
+         <string>重置</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="line3">
+        <property name="frameShape">
+         <enum>QFrame::Shape::VLine</enum>
+        </property>
+        <property name="frameShadow">
+         <enum>QFrame::Shadow::Sunken</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="speedLabel">
+        <property name="text">
+         <string>速度</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="speed">
+        <property name="toolTip">
+         <string>模擬速度;放慢可觀察快速的變化</string>
+        </property>
+        <item>
+         <property name="text">
+          <string>即時</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>1/10</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>1/100</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>1/1000</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>最快</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="line4">
+        <property name="frameShape">
+         <enum>QFrame::Shape::VLine</enum>
+        </property>
+        <property name="frameShadow">
+         <enum>QFrame::Shadow::Sunken</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="laButton">
+        <property name="text">
+         <string>實體 LA…</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="spacer1">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>20</width>
+          <height>10</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QLabel" name="notice">
+      <property name="text">
+       <string/>
+      </property>
+      <property name="textFormat">
+       <enum>Qt::TextFormat::PlainText</enum>
+      </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+      <property name="margin">
+       <number>7</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSplitter" name="mainSplitter">
+      <property name="orientation">
+       <enum>Qt::Orientation::Vertical</enum>
+      </property>
+      <widget class="QSplitter" name="topSplitter">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <widget class="BoardView" name="board"/>
+       <widget class="QTabWidget" name="tabs">
+        <property name="minimumSize">
+         <size>
+          <width>300</width>
+          <height>0</height>
+         </size>
+        </property>
+        <property name="currentIndex">
+         <number>0</number>
+        </property>
+        <widget class="QWidget" name="serialTab">
+         <attribute name="title">
+          <string>序列埠</string>
+         </attribute>
+         <layout class="QVBoxLayout" name="serialLayout">
+          <item>
+           <widget class="QPlainTextEdit" name="serial">
+            <property name="readOnly">
+             <bool>true</bool>
+            </property>
+            <property name="maximumBlockCount">
+             <number>5000</number>
+            </property>
+            <property name="placeholderText">
+             <string>韌體由 USART1 / USART2 或 semihosting 送出的文字會顯示在這裡</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="serialRow" stretch="0,1,0">
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+            <item>
+             <widget class="QComboBox" name="port"/>
+            </item>
+            <item>
+             <widget class="QLineEdit" name="serialIn">
+              <property name="placeholderText">
+               <string>輸入後按 Enter 傳送</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QComboBox" name="eol">
+              <item>
+               <property name="text">
+                <string>無行尾</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>CR</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>LF</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>CRLF</string>
+               </property>
+              </item>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QWidget" name="cpuTab">
+         <attribute name="title">
+          <string>CPU</string>
+         </attribute>
+         <layout class="QVBoxLayout" name="cpuLayout">
+          <item>
+           <widget class="QScrollArea" name="regsArea">
+            <property name="frameShape">
+             <enum>QFrame::Shape::NoFrame</enum>
+            </property>
+            <property name="widgetResizable">
+             <bool>true</bool>
+            </property>
+            <widget class="QWidget" name="regsPage">
+             <layout class="QVBoxLayout" name="regsLayout">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="regs">
+                <property name="text">
+                 <string/>
+                </property>
+                <property name="textFormat">
+                 <enum>Qt::TextFormat::RichText</enum>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignTop</set>
+                </property>
+                <property name="textInteractionFlags">
+                 <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="haltOnFault">
+            <property name="text">
+             <string>發生嚴重錯誤 (HardFault) 時暫停</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QScrollArea" name="analog">
+         <property name="frameShape">
+          <enum>QFrame::Shape::NoFrame</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <attribute name="title">
+          <string>類比輸入</string>
+         </attribute>
+         <widget class="QWidget" name="analogPage"/>
+        </widget>
+        <widget class="QListWidget" name="diag">
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+         <property name="selectionMode">
+          <enum>QAbstractItemView::SelectionMode::NoSelection</enum>
+         </property>
+         <attribute name="title">
+          <string>診斷</string>
+         </attribute>
+        </widget>
+        <widget class="FramesPanel" name="framesPanel">
+         <attribute name="title">
+          <string>協定解析</string>
+         </attribute>
+        </widget>
+       </widget>
+      </widget>
+      <widget class="WavePanel" name="wave"/>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionOpen">
+   <property name="text">
+    <string>載入韌體…</string>
+   </property>
+   <property name="toolTip">
+    <string>載入 .elf / .axf / .hex / .bin 韌體 (Ctrl+O)</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+O</string>
+   </property>
+  </action>
+  <action name="actionReload">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>重新讀取</string>
+   </property>
+   <property name="toolTip">
+    <string>重新讀取同一個韌體檔案 (Ctrl+R)</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+R</string>
+   </property>
+  </action>
+  <action name="actionDemo">
+   <property name="text">
+    <string>示範韌體</string>
+   </property>
+   <property name="toolTip">
+    <string>載入這塊板子的示範韌體</string>
+   </property>
+  </action>
+  <action name="actionRun">
+   <property name="text">
+    <string>執行</string>
+   </property>
+   <property name="toolTip">
+    <string>執行 / 暫停 (F5)</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">F5</string>
+   </property>
+  </action>
+  <action name="actionStep">
+   <property name="text">
+    <string>單步</string>
+   </property>
+   <property name="toolTip">
+    <string>執行一個指令 (F10)</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">F10</string>
+   </property>
+  </action>
+  <action name="actionReset">
+   <property name="text">
+    <string>重置</string>
+   </property>
+   <property name="toolTip">
+    <string>重置 MCU (Ctrl+Shift+R)</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+Shift+R</string>
+   </property>
+  </action>
+  <action name="actionLa">
+   <property name="text">
+    <string>實體 LA…</string>
+   </property>
+   <property name="toolTip">
+    <string>開啟獨立視窗,以接在 USB 上的邏輯分析儀量測實體訊號</string>
+   </property>
+  </action>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>BoardView</class>
+   <extends>QWidget</extends>
+   <header>boardview.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>WavePanel</class>
+   <extends>QWidget</extends>
+   <header>wavepanel.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>FramesPanel</class>
+   <extends>QWidget</extends>
+   <header>framespanel.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

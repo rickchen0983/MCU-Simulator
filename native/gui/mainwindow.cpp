@@ -1,220 +1,534 @@
 #include "mainwindow.h"
-#include <QtWidgets>
-#include <fstream>
+#include "ui_mainwindow.h"
 
-MainWindow::MainWindow() {
-    setAcceptDrops(true);
-    board = new BoardView(sim);
+#include <QDateTime>
+#include <QDragEnterEvent>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QMimeData>
+#include <QScrollBar>
+#include <QTimer>
+#include <cstring>
 
-    // ---- 工具列 ----
-    auto* tb = addToolBar("控制"); tb->setMovable(false); tb->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    auto act = [&](const QString& t, QKeySequence k, auto fn) { auto* a = tb->addAction(t); if (!k.isEmpty()) { a->setShortcut(k); a->setToolTip(t + " (" + k.toString() + ")"); } connect(a, &QAction::triggered, this, fn); return a; };
-    boards = new QComboBox; boards->setToolTip("開發板;選擇後固定使用這塊板子;未選擇時依韌體自動切換");
-    for (const auto& b : boardList()) boards->addItem(QString::fromUtf8(b.name), QString::fromLatin1(b.id));
-    tb->addWidget(new QLabel(" 開發板 ")); tb->addWidget(boards); tb->addSeparator();
-    connect(boards, &QComboBox::activated, this, [this] { chosen = true; sim.setBoard(boards->currentData().toString().toStdString()); });
-    connect(&sim, &Simulator::boardChanged, this, &MainWindow::boardChanged);
-    aOpen = act("載入韌體…", QKeySequence::Open, [this] { const QString f = QFileDialog::getOpenFileName(this, "載入韌體", {}, "韌體 (*.elf *.axf *.hex *.ihex *.bin)"); if (!f.isEmpty()) openFile(f); });
-    aReload = act("重新讀取", QKeySequence("Ctrl+R"), [this] { openFile(path); }); aReload->setEnabled(false);
-    aDemo = act("示範韌體", {}, [this] { loadDemo(); });
-    tb->addSeparator();
-    aRun = act("執行", QKeySequence("F5"), [this] { if (sim.isRunning()) sim.pause(); else { showNotice({}, false); sim.start(); } });
-    aStep = act("單步", QKeySequence("F10"), [this] { showNotice({}, false); sim.step(); });
-    auto reset = [this] { if (!sim.debugged()) showNotice({}, false); sim.reset(); };
-    aReset = act("重置", QKeySequence("Ctrl+Shift+R"), reset);
-    connect(board, &BoardView::resetClicked, this, reset);
-    tb->addSeparator();
-    tb->addWidget(new QLabel(" 速度 "));
-    auto* speed = new QComboBox;
-    for (auto [t, v] : {std::pair{"即時", 1.0}, {"1/10", 0.1}, {"1/100", 0.01}, {"1/1000", 0.001}, {"最快", 0.0}}) speed->addItem(QString::fromUtf8(t), v);
-    connect(speed, &QComboBox::currentIndexChanged, this, [this, speed] { sim.setSpeed(speed->currentData().toDouble()); });
-    tb->addWidget(speed);
-    tb->addSeparator(); act("實體 LA…", {}, [this] { lab.show(); lab.setWindowState(lab.windowState() & ~Qt::WindowMinimized); lab.raise(); lab.activateWindow(); })->setToolTip("開啟獨立視窗,以接在 USB 上的邏輯分析儀量測實體訊號");
+// 與 mainwindow.ui 下拉選單的項目順序相同
+static constexpr std::array<double, 5> Speeds{1, 0.1, 0.01, 0.001, 0};          // 0 = 不限制
+static constexpr std::array<const char*, 4> LineEndings{"", "\r", "\n", "\r\n"};
 
-    // ---- 右側分頁 ----
+/// 某一瞬間的 CPU 狀態:鎖定模擬器時一次複製完,之後慢慢顯示
+struct MainWindow::CpuSnapshot {
+    std::array<u32, 16> r;
+    u32 msp, psp, xpsr, primask, basepri, faultmask, fpscr;
+    std::array<u32, 32> fpu;
+    int ipsr;                               // 處理中的例外編號;0 = 一般模式
+    bool v7, fpuEnabled, sleeping;
+    u64 ps;
+    u32 hclk;
+    std::string clockSource;
+    std::vector<CallFrame> calls;
+    std::vector<LogEntry> logs;
+    size_t logKey = 0;                      // 診斷內容改變時跟著改變
+};
+
+MainWindow::MainWindow() : ui(std::make_unique<Ui::MainWindow>()) {
+    ui->setupUi(this);
+    board = ui->board;
+    wave = ui->wave;
+    logic = wave->logic;
+    framesPanel = ui->framesPanel;
+    serial = ui->serial;
+    serialIn = ui->serialIn;
+    notice = ui->notice;
+    boards = ui->boards;
+    analog = ui->analog;
+
+    setupWidgets();
+    connectActions();
+    connectSimulator();
+    startTimers();
+    boardChanged();
+}
+
+MainWindow::~MainWindow() = default;
+
+// ---------------------------------------------------------------- 初始化
+
+/// Designer 無法設定的部分:等寬字型、分割比例、板子清單、資料來源
+void MainWindow::setupWidgets() {
     const QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    tabs = new QTabWidget; tabs->setMinimumWidth(300);
-    auto* ser = new QWidget; auto* sl = new QVBoxLayout(ser);
-    serial = new QPlainTextEdit; serial->setReadOnly(true); serial->setFont(mono); serial->setMaximumBlockCount(5000); serial->setPlaceholderText("韌體由 USART1 / USART2 或 semihosting 送出的文字會顯示在這裡");
-    serialIn = new QLineEdit; serialIn->setFont(mono); serialIn->setPlaceholderText("輸入後按 Enter 傳送");
-    port = new QComboBox; eol = new QComboBox;
-    eol->addItem("無行尾", ""); eol->addItem("CR", "\r"); eol->addItem("LF", "\n"); eol->addItem("CRLF", "\r\n");
-    auto* row = new QHBoxLayout; row->addWidget(port); row->addWidget(serialIn, 1); row->addWidget(eol);
-    sl->addWidget(serial, 1); sl->addLayout(row);
-    connect(serialIn, &QLineEdit::returnPressed, this, [this] {
-        const QByteArray b = (serialIn->text() + eol->currentData().toString()).toUtf8();
-        sim.with([&](Machine& m) { for (Usart* u : m.usarts) if (u->name == port->currentText().toStdString()) m.sendUart(*u, {b.begin(), b.end()}); });
-        serialIn->clear();
-        if (!sim.isRunning()) showNotice("資料已排入接收佇列,按「執行」後韌體才會收到。", false);
+    serial->setFont(mono);
+    serialIn->setFont(mono);
+    ui->regs->setFont(mono);
+    notice->hide();
+
+    ui->topSplitter->setStretchFactor(0, 3);
+    ui->topSplitter->setStretchFactor(1, 1);
+    ui->topSplitter->setSizes({900, 420});
+    ui->mainSplitter->setStretchFactor(0, 3);
+    ui->mainSplitter->setStretchFactor(1, 2);
+    ui->mainSplitter->setSizes({560, 300});
+
+    status = new QLabel;
+    statusBar()->addPermanentWidget(status);
+
+    for (const auto& b : boardList()) boards->addItem(QString::fromUtf8(b.name), QString::fromLatin1(b.id));
+
+    board->setSimulator(sim);
+    wave->setup(sim, framesPanel);
+}
+
+void MainWindow::connectActions() {
+    // 按鈕與快速鍵共用同一個動作
+    ui->openButton->setDefaultAction(ui->actionOpen);
+    ui->reloadButton->setDefaultAction(ui->actionReload);
+    ui->demoButton->setDefaultAction(ui->actionDemo);
+    ui->runButton->setDefaultAction(ui->actionRun);
+    ui->stepButton->setDefaultAction(ui->actionStep);
+    ui->resetButton->setDefaultAction(ui->actionReset);
+    ui->laButton->setDefaultAction(ui->actionLa);
+
+    connect(ui->actionOpen, &QAction::triggered, this, &MainWindow::chooseFirmware);
+    connect(ui->actionReload, &QAction::triggered, this, [this] { openFile(path); });
+    connect(ui->actionDemo, &QAction::triggered, this, &MainWindow::loadDemo);
+    connect(ui->actionRun, &QAction::triggered, this, &MainWindow::runOrPause);
+    connect(ui->actionStep, &QAction::triggered, this, [this] {
+        showNotice({}, false);
+        sim.step();
     });
-    tabs->addTab(ser, "序列埠");
+    connect(ui->actionReset, &QAction::triggered, this, &MainWindow::reset);
+    connect(ui->actionLa, &QAction::triggered, this, &MainWindow::showLaWindow);
 
-    auto* cpu = new QWidget; auto* cl = new QVBoxLayout(cpu);
-    regs = new QLabel; regs->setFont(mono); regs->setAlignment(Qt::AlignTop | Qt::AlignLeft); regs->setTextInteractionFlags(Qt::TextSelectableByMouse); regs->setTextFormat(Qt::RichText);
-    auto* sc = new QScrollArea; sc->setWidget(regs); sc->setWidgetResizable(true); sc->setFrameShape(QFrame::NoFrame);
-    auto* halt = new QCheckBox("發生嚴重錯誤 (HardFault) 時暫停"); halt->setChecked(true);
-    connect(halt, &QCheckBox::toggled, this, [this](bool on) { haltOnFault = on; sim.with([&](Machine& m) { m.haltOnFault = on; }); });
-    cl->addWidget(sc, 1); cl->addWidget(halt);
-    tabs->addTab(cpu, "CPU");
+    connect(boards, &QComboBox::activated, this, [this] {
+        chosen = true;
+        sim.setBoard(boards->currentData().toString().toStdString());
+    });
+    connect(ui->speed, &QComboBox::currentIndexChanged, this, [this](int i) { sim.setSpeed(Speeds[size_t(i)]); });
+    connect(serialIn, &QLineEdit::returnPressed, this, &MainWindow::sendSerial);
+    connect(ui->haltOnFault, &QCheckBox::toggled, this, [this](bool on) {
+        sim.with([&](Machine& m) { m.haltOnFault = on; });
+    });
 
-    analog = new QScrollArea; analog->setWidgetResizable(true); analog->setFrameShape(QFrame::NoFrame);
-    tabs->addTab(analog, "類比輸入");
-    diag = new QListWidget; diag->setWordWrap(true); diag->setSelectionMode(QAbstractItemView::NoSelection);
-    tabs->addTab(diag, "診斷");
+    connect(board, &BoardView::resetClicked, this, &MainWindow::reset);
+    connect(board, &BoardView::hint, this, [this](const QString& text) { statusBar()->showMessage(text); });
+    connect(wave, &WavePanel::notice, this, &MainWindow::showNotice);
+    connect(wave, &WavePanel::message, this, [this](const QString& text) { statusBar()->showMessage(text, 5000); });
+    connect(wave, &WavePanel::decoding, this, [this](bool on) {
+        if (on) ui->tabs->setCurrentWidget(framesPanel);
+    });
+}
 
-    wave = new WavePanel(new LogicView(sim)); logic = wave->logic; connect(wave, &WavePanel::notice, this, &MainWindow::showNotice);
-    connect(wave, &WavePanel::message, this, [this](const QString& s) { statusBar()->showMessage(s, 5000); }); connect(wave, &WavePanel::decoding, this, [this](bool on) { if (on) tabs->setCurrentWidget(wave->framesBox); });
+void MainWindow::connectSimulator() {
+    connect(&sim, &Simulator::boardChanged, this, &MainWindow::boardChanged);
     connect(&sim, &Simulator::probesChanged, this, [this] { wave->channelsChanged(); });
-    tabs->addTab(wave->framesBox, "協定解析");
-
-    auto* top = new QSplitter(Qt::Horizontal); top->addWidget(board); top->addWidget(tabs); top->setStretchFactor(0, 3); top->setStretchFactor(1, 1); top->setSizes({900, 420});
-    auto* split = new QSplitter(Qt::Vertical); split->addWidget(top); split->addWidget(wave); split->setStretchFactor(0, 3); split->setStretchFactor(1, 2); split->setSizes({560, 300});
-    notice = new QLabel; notice->setWordWrap(true); notice->setMargin(7); notice->hide(); notice->setTextFormat(Qt::PlainText);
-    auto* central = new QWidget; auto* v = new QVBoxLayout(central); v->setContentsMargins(0, 0, 0, 0); v->setSpacing(0); v->addWidget(notice); v->addWidget(split, 1);
-    setCentralWidget(central);
-    status = new QLabel; statusBar()->addPermanentWidget(status);
-    connect(board, &BoardView::hint, this, [this](const QString& s) { statusBar()->showMessage(s); });
-
-    // ---- 更新 ----
-    connect(&sim, &Simulator::runningChanged, this, [this](bool r) { aRun->setText(r ? "暫停" : "執行"); updateActions(); });
-    connect(&sim, &Simulator::stopped, this, [this](const QString& s, bool err) { if (!s.isEmpty() && !(keil.connected() && !err)) showNotice(s, err);
-        if (!sim.debugged()) { refresh(); refreshSlow(); }
-        else if (!redraw) { redraw = true; QTimer::singleShot(25, this, [this] { redraw = false; refresh(); refreshSlow(); }); }   // Keil 可能連續單步數千次:合併重畫
-    });
-    auto* fast = new QTimer(this); connect(fast, &QTimer::timeout, this, [this] { if (sim.isRunning()) refresh(); }); fast->start(33);
-    auto* slow = new QTimer(this); connect(slow, &QTimer::timeout, this, [this] { refreshSlow(); }); slow->start(200);
-    connect(&keil, &KeilServer::connectionChanged, this, [this](bool on) {
-        if (on) { path.clear(); setWindowTitle("Keil 除錯中 — MCU 模擬器 (" + boards->currentText() + ")"); }
-        else setWindowTitle("MCU 模擬器 — " + boards->currentText());
-        showNotice(on ? "由 Keil µVision 控制中:請在 Keil 執行、單步與設定中斷點。" : "", false);
+    connect(&sim, &Simulator::runningChanged, this, [this](bool running) {
+        ui->actionRun->setText(running ? "暫停" : "執行");
         updateActions();
     });
-    connect(&sim, &Simulator::wasReset, this, [this] { serial->clear(); lastPs = 0; logic->clearCursors(); refresh(); refreshSlow(); });
-    boardChanged();
-    resize(1360, 900);
+    connect(&sim, &Simulator::stopped, this, &MainWindow::simulationStopped);
+    connect(&sim, &Simulator::wasReset, this, [this] {
+        serial->clear();
+        lastPs = 0;
+        logic->clearCursors();
+        refresh();
+        refreshSlow();
+    });
+    connect(&keil, &KeilServer::connectionChanged, this, &MainWindow::keilConnectionChanged);
 }
+
+void MainWindow::startTimers() {
+    auto* fast = new QTimer(this);
+    connect(fast, &QTimer::timeout, this, [this] {
+        if (sim.isRunning()) refresh();
+    });
+    fast->start(33);
+
+    auto* slow = new QTimer(this);
+    connect(slow, &QTimer::timeout, this, &MainWindow::refreshSlow);
+    slow->start(200);
+}
+
+// ---------------------------------------------------------------- 使用者操作
+
+void MainWindow::chooseFirmware() {
+    const QString file = QFileDialog::getOpenFileName(this, "載入韌體", {}, "韌體 (*.elf *.axf *.hex *.ihex *.bin)");
+    if (!file.isEmpty()) openFile(file);
+}
+
+bool MainWindow::openFile(const QString& file) {
+    const QString name = QFileInfo(file).fileName();
+    try {
+        QFile in(file);
+        if (!in.open(QIODevice::ReadOnly)) throw std::runtime_error(in.errorString().toStdString());
+        load(in.readAll(), name);
+    } catch (const std::exception& e) {
+        showNotice(QStringLiteral("無法載入 %1:%2").arg(name, QString::fromUtf8(e.what())), true);
+        return false;
+    }
+    path = file;
+    updateActions();
+    return true;
+}
+
+void MainWindow::loadDemo() {
+    const BoardDef& def = boardDef(sim.board());
+    QString name = "demo.elf";
+    if (def.id == "l476g-disco") name = "demo_l476.elf";
+    if (def.id == "f746g-disco") name = "demo_f746.elf";
+
+    QFile file(":/" + name);
+    if (!file.open(QIODevice::ReadOnly)) return;
+    load(file.readAll(), name);
+    path.clear();
+    updateActions();
+
+    // 還沒有接任何探針時,先接上示範用的腳位
+    if (sim.freeChannel() == 0) {
+        for (size_t i = 0; i < def.demoProbes.size(); i++) sim.connectProbe(int(i), def.demoProbes[i]);
+    }
+}
+
+void MainWindow::load(const QByteArray& firmware, const QString& name) {
+    const std::string other = sim.load(firmware, name, chosen);      // 韌體看起來屬於另一塊板子時傳回它的代號
+    setWindowTitle(name + " — MCU 模擬器 (" + boards->currentText() + ")");
+
+    QString text;
+    if (!other.empty() && !chosen) {
+        text = "已依韌體內容切換到 " + boards->currentText();
+    } else if (!other.empty()) {
+        const QString otherName = boards->itemText(boards->findData(QString::fromStdString(other)));
+        text = "這個韌體看起來是給 " + otherName + " 的;目前依您的選擇使用 " + boards->currentText() + "。";
+    }
+    showNotice(text, false);
+
+    serial->clear();
+    logic->clearCursors();
+    lastPs = 0;
+    lastRegs.clear();
+    updateActions();
+    refresh();
+    refreshSlow();
+}
+
+void MainWindow::runOrPause() {
+    if (sim.isRunning()) {
+        sim.pause();
+    } else {
+        showNotice({}, false);
+        sim.start();
+    }
+}
+
+void MainWindow::reset() {
+    if (!sim.debugged()) showNotice({}, false);
+    sim.reset();
+}
+
+void MainWindow::sendSerial() {
+    const QByteArray bytes = serialIn->text().toUtf8() + LineEndings[size_t(ui->eol->currentIndex())];
+    const std::string port = ui->port->currentText().toStdString();
+    sim.with([&](Machine& m) {
+        for (Usart* u : m.usarts) {
+            if (u->name == port) m.sendUart(*u, {bytes.begin(), bytes.end()});
+        }
+    });
+    serialIn->clear();
+    if (!sim.isRunning()) showNotice("資料已排入接收佇列,按「執行」後韌體才會收到。", false);
+}
+
+void MainWindow::showLaWindow() {
+    lab.show();
+    lab.setWindowState(lab.windowState() & ~Qt::WindowMinimized);
+    lab.raise();
+    lab.activateWindow();
+}
+
+void MainWindow::dragEnterEvent(QDragEnterEvent* e) {
+    if (e->mimeData()->hasUrls()) e->acceptProposedAction();
+}
+
+void MainWindow::dropEvent(QDropEvent* e) {
+    const QList<QUrl> urls = e->mimeData()->urls();
+    if (!urls.isEmpty()) openFile(urls.first().toLocalFile());
+}
+
+void MainWindow::closeEvent(QCloseEvent* e) {
+    lab.close();
+    QMainWindow::closeEvent(e);
+}
+
+// ---------------------------------------------------------------- 模擬器狀態改變
 
 /// 換板後更新與開發板有關的元件
 void MainWindow::boardChanged() {
-    const BoardDef& d = boardDef(sim.board());
+    const BoardDef& def = boardDef(sim.board());
     statusBar()->clearMessage();
     if (!logic->follow) emit logic->followChanged(true);
-    boards->setCurrentIndex(boards->findData(QString::fromStdString(d.id)));
+    boards->setCurrentIndex(boards->findData(QString::fromStdString(def.id)));
     setWindowTitle("MCU 模擬器 — " + boards->currentText());
-    port->clear();
-    struct In { QString name, label; }; std::vector<In> ins; double vref = 3.3;
+
+    ui->port->clear();
     sim.with([&](Machine& m) {
-        m.haltOnFault = haltOnFault; vref = m.vref;
-        for (Usart* u : m.usarts) port->addItem(QString::fromStdString(u->name));
-        for (const auto& a : m.analogInputs) {
-            const PinId id{a.port, a.pin}; const QString pin = id.name(), name = QString::fromStdString(a.name);
-            for (const auto& p : d.pins) if (p.id == id) { ins.push_back({name, name == pin ? (p.label == pin ? pin : p.label + " (" + pin + ")") : name + " (" + pin + ")"}); break; }
-        }
+        m.haltOnFault = ui->haltOnFault->isChecked();
+        for (Usart* u : m.usarts) ui->port->addItem(QString::fromStdString(u->name));
     });
-    port->setCurrentText(d.id == "f746g-disco" ? "USART1" : "USART2");      // 接到 ST-LINK 虛擬序列埠的那一個
-    const QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    auto* an = new QWidget; auto* al = new QGridLayout(an); int row = 0;
-    al->addWidget(new QLabel("設定外部接到 ADC 腳位的電壓"), row++, 0, 1, 3);
-    for (const In& in : ins) {
-        auto* s = new QSlider(Qt::Horizontal); s->setRange(0, int(vref * 100 + .5)); auto* v = new QLabel("0.00 V"); v->setFont(mono); s->setObjectName(in.name);
-        connect(s, &QSlider::valueChanged, this, [this, name = in.name.toStdString(), v](int x) { v->setText(QString::number(x / 100.0, 'f', 2) + " V"); sim.with([&](Machine& m) { m.setAnalog(name, x / 100.0); }); });
-        al->addWidget(new QLabel(in.label), row, 0); al->addWidget(s, row, 1); al->addWidget(v, row++, 2);
-    }
-    al->setRowStretch(row, 1); analog->setWidget(an);
+    ui->port->setCurrentText(def.id == "f746g-disco" ? "USART1" : "USART2");    // 接到 ST-LINK 虛擬序列埠的那一個
+    buildAnalogPage();
+
+    serial->clear();
+    showNotice({}, false);
+    logic->clearCursors();
+    ui->diag->clear();
+    lastPs = 0;
+    lastRegs.clear();
+    lastDiagKey = 0;
     updateActions();
-    serial->clear(); showNotice({}, false); logic->clearCursors(); lastPs = 0; lastRegs.clear(); diagKey = 0; diag->clear();
-    refresh(); refreshSlow();
+    refresh();
+    refreshSlow();
 }
 
-/// Keil 控制中只保留「暫停」:其餘動作會讓 Keil 看到的狀態與模擬器不一致
-void MainWindow::updateActions() {
-    const bool free = !sim.debugged(), run = sim.isRunning(), ok = sim.loaded();
-    aRun->setEnabled(ok && (free || run)); aStep->setEnabled(ok && free && !run); aReset->setEnabled(ok);
-    aOpen->setEnabled(free); aDemo->setEnabled(free); aReload->setEnabled(free && !path.isEmpty()); boards->setEnabled(free); setAcceptDrops(free);
+/// 「類比輸入」分頁:每塊板子的 ADC 腳位不同,所以由程式建立
+void MainWindow::buildAnalogPage() {
+    struct Input {
+        QString name, label;
+    };
+    const BoardDef& def = boardDef(sim.board());
+    std::vector<Input> inputs;
+    double vref = 3.3;
+    sim.with([&](Machine& m) {
+        vref = m.vref;
+        for (const auto& a : m.analogInputs) {
+            const PinId id{a.port, a.pin};
+            const auto pin = std::find_if(def.pins.begin(), def.pins.end(), [&](const auto& p) { return p.id == id; });
+            if (pin == def.pins.end()) continue;    // 這塊板子沒有接出來
+
+            const QString pinName = id.name();
+            const QString name = QString::fromStdString(a.name);
+            QString label = name + " (" + pinName + ")";
+            if (name == pinName) label = pin->label == pinName ? pinName : pin->label + " (" + pinName + ")";
+            inputs.push_back({name, label});
+        }
+    });
+
+    auto* page = new QWidget;
+    auto* grid = new QGridLayout(page);
+    grid->addWidget(new QLabel("設定外部接到 ADC 腳位的電壓"), 0, 0, 1, 3);
+    int row = 1;
+    for (const Input& in : inputs) {
+        auto* slider = new QSlider(Qt::Horizontal);     // 單位 0.01 V
+        slider->setRange(0, int(vref * 100 + 0.5));
+        slider->setObjectName(in.name);
+        auto* value = new QLabel("0.00 V");
+        value->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        connect(slider, &QSlider::valueChanged, this, [this, name = in.name.toStdString(), value](int x) {
+            const double volts = x / 100.0;
+            value->setText(QString::number(volts, 'f', 2) + " V");
+            sim.with([&](Machine& m) { m.setAnalog(name, volts); });
+        });
+        grid->addWidget(new QLabel(in.label), row, 0);
+        grid->addWidget(slider, row, 1);
+        grid->addWidget(value, row, 2);
+        row++;
+    }
+    grid->setRowStretch(row, 1);
+    analog->setWidget(page);
 }
-void MainWindow::showNotice(const QString& s, bool error) {
-    notice->setText(s); notice->setVisible(!s.isEmpty());
+
+void MainWindow::simulationStopped(const QString& reason, bool error) {
+    const bool keilShowsIt = keil.connected() && !error;
+    if (!reason.isEmpty() && !keilShowsIt) showNotice(reason, error);
+
+    if (!sim.debugged()) {
+        refresh();
+        refreshSlow();
+    } else if (!redrawPending) {            // Keil 可能連續單步數千次:合併重畫
+        redrawPending = true;
+        QTimer::singleShot(25, this, [this] {
+            redrawPending = false;
+            refresh();
+            refreshSlow();
+        });
+    }
+}
+
+void MainWindow::keilConnectionChanged(bool connected) {
+    if (connected) {
+        path.clear();
+        setWindowTitle("Keil 除錯中 — MCU 模擬器 (" + boards->currentText() + ")");
+        showNotice("由 Keil µVision 控制中:請在 Keil 執行、單步與設定中斷點。", false);
+    } else {
+        setWindowTitle("MCU 模擬器 — " + boards->currentText());
+        showNotice({}, false);
+    }
+    updateActions();
+}
+
+/// Keil 控制中只保留「暫停」與「重置」:其餘動作會讓 Keil 看到的狀態與模擬器不一致
+void MainWindow::updateActions() {
+    const bool free = !sim.debugged();
+    const bool running = sim.isRunning();
+    const bool loaded = sim.loaded();
+    ui->actionRun->setEnabled(loaded && (free || running));
+    ui->actionStep->setEnabled(loaded && free && !running);
+    ui->actionReset->setEnabled(loaded);
+    ui->actionOpen->setEnabled(free);
+    ui->actionDemo->setEnabled(free);
+    ui->actionReload->setEnabled(free && !path.isEmpty());
+    boards->setEnabled(free);
+    setAcceptDrops(free);
+}
+
+// ---------------------------------------------------------------- 更新畫面
+
+void MainWindow::showNotice(const QString& text, bool error) {
+    notice->setText(text);
+    notice->setVisible(!text.isEmpty());
     notice->setStyleSheet(error ? "background:#b3261e;color:white;font-weight:600" : "background:#6b4a00;color:white");
 }
-void MainWindow::load(const QByteArray& d, const QString& name) {
-    const std::string other = sim.load(d, name, chosen);
-    setWindowTitle(name + " — MCU 模擬器 (" + boards->currentText() + ")");
-    serial->clear(); showNotice(other.empty() ? QString() : !chosen ? "已依韌體內容切換到 " + boards->currentText()
-        : "這個韌體看起來是給 " + boards->itemText(boards->findData(QString::fromStdString(other))) + " 的;目前依您的選擇使用 " + boards->currentText() + "。", false); logic->clearCursors(); lastPs = 0; lastRegs.clear();
-    updateActions();
-    refresh(); refreshSlow();
-}
-bool MainWindow::openFile(const QString& f) {
-    QFile in(f);
-    try {
-        if (!in.open(QIODevice::ReadOnly)) throw std::runtime_error(in.errorString().toStdString());
-        load(in.readAll(), QFileInfo(f).fileName());
-        path = f; updateActions();
-        return true;
-    } catch (const std::exception& e) { showNotice(QStringLiteral("無法載入 %1:%2").arg(QFileInfo(f).fileName(), QString::fromUtf8(e.what())), true); return false; }
-}
-void MainWindow::loadDemo() {
-    const BoardDef& d = boardDef(sim.board());
-    const QString name = d.id == "l476g-disco" ? "demo_l476.elf" : d.id == "f746g-disco" ? "demo_f746.elf" : "demo.elf";
-    QFile f(":/" + name);
-    if (!f.open(QIODevice::ReadOnly)) return;
-    load(f.readAll(), name); path.clear(); updateActions();
-    if (sim.freeChannel() == 0) for (size_t i = 0; i < d.demoProbes.size(); i++) sim.connectProbe(int(i), d.demoProbes[i]);
-}
+
 void MainWindow::refresh() {
     board->refresh();
     logic->update();
-    const QByteArray b = sim.takeUart();
-    if (!b.isEmpty()) {
-        auto* sb = serial->verticalScrollBar(); const bool stick = sb->value() >= sb->maximum() - 2;
-        QTextCursor c(serial->document()); c.movePosition(QTextCursor::End); c.insertText(QString::fromUtf8(b).remove('\r'));
-        if (stick) sb->setValue(sb->maximum());
-    }
+
+    const QByteArray received = sim.takeUart();
+    if (received.isEmpty()) return;
+    QScrollBar* bar = serial->verticalScrollBar();
+    const bool atBottom = bar->value() >= bar->maximum() - 2;    // 使用者往上看時不要自動捲動
+    QTextCursor cursor(serial->document());
+    cursor.movePosition(QTextCursor::End);
+    cursor.insertText(QString::fromUtf8(received).remove('\r'));
+    if (atBottom) bar->setValue(bar->maximum());
 }
+
 void MainWindow::refreshSlow() {
     wave->tick();
-    struct Snap { u32 r[16], msp, psp, xpsr, primask, basepri, faultmask, fpscr, fp[32]; int ipsr; bool v7, fpOn; u64 ps; u32 hclk; std::string src; bool sleeping; std::vector<CallFrame> calls; std::vector<LogEntry> logs; size_t key = 0; };
-    const Snap s = sim.with([](Machine& m) {
-        Snap x; std::copy(m.cpu.r, m.cpu.r + 16, x.r); x.msp = m.cpu.msp(); x.psp = m.cpu.psp(); x.xpsr = m.cpu.xpsr(); x.primask = m.cpu.primask; x.ipsr = m.cpu.ipsr;
-        x.v7 = m.cpu.v7; x.basepri = m.cpu.basepri; x.faultmask = m.cpu.faultmask; x.fpscr = m.cpu.fpscr; x.fpOn = m.cpu.v7 && (m.cpu.cpacr >> 20 & 3) == 3; std::copy(m.cpu.s.begin(), m.cpu.s.end(), x.fp);
-        x.ps = m.nowPs(); x.hclk = m.rcc->hclk; x.src = m.rcc->source; x.sleeping = m.cpu.sleeping; x.calls = m.cpu.calls;
-        for (const auto& [k, l] : m.logs) { x.logs.push_back(l); x.key += size_t(l.count) + 1000003; }
-        return x;
-    });
-    const qint64 wall = QDateTime::currentMSecsSinceEpoch();
-    if (sim.isRunning() && lastPs && wall > lastWall && s.ps >= lastPs) ratio = ratio * 0.6 + double(s.ps - lastPs) / 1e9 / double(wall - lastWall) * 0.4;
-    lastPs = s.ps; lastWall = wall;
-    status->setText(!sim.loaded() ? "尚未載入韌體" : QStringLiteral("%1   %2 %3 MHz   模擬時間 %4%5").arg(sim.isRunning() ? "執行中" : s.sleeping ? "已暫停(休眠中)" : "已暫停", QString::fromStdString(s.src)).arg(s.hclk / 1e6).arg(LogicView::formatTime(double(s.ps)), sim.isRunning() ? QStringLiteral("   %1×").arg(ratio, 0, 'f', 2) : ""));
+    const CpuSnapshot s = takeSnapshot();
+    showStatus(s);
+    showCpu(s);
+    showDiagnostics(s);
+}
 
-    auto hx = [](u32 v) { return QString::fromStdString(hex8(v)); };
-    auto where = [&](u32 a) { const std::string n = sim.image.at(a); return (n.empty() ? "0x" + hx(a) : QString::fromStdString(n)).toHtmlEscaped(); };
-    QString t = "<table cellspacing=3>";
-    for (int i = 0; i < 16; i += 2) {
-        static const char* n[] = {"R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "SP", "LR", "PC"};
-        t += QStringLiteral("<tr><td>%1</td><td>%2&nbsp;&nbsp;</td><td>%3</td><td>%4</td></tr>").arg(QLatin1String(n[i]), hx(s.r[i]), QLatin1String(n[i + 1]), hx(s.r[i + 1]));
+MainWindow::CpuSnapshot MainWindow::takeSnapshot() {
+    return sim.with([](Machine& m) {
+        CpuSnapshot s;
+        std::copy(m.cpu.r, m.cpu.r + 16, s.r.begin());
+        std::copy(m.cpu.s.begin(), m.cpu.s.end(), s.fpu.begin());
+        s.msp = m.cpu.msp();
+        s.psp = m.cpu.psp();
+        s.xpsr = m.cpu.xpsr();
+        s.ipsr = m.cpu.ipsr;
+        s.primask = m.cpu.primask;
+        s.basepri = m.cpu.basepri;
+        s.faultmask = m.cpu.faultmask;
+        s.fpscr = m.cpu.fpscr;
+        s.v7 = m.cpu.v7;
+        s.fpuEnabled = m.cpu.v7 && (m.cpu.cpacr >> 20 & 3) == 3;
+        s.sleeping = m.cpu.sleeping;
+        s.calls = m.cpu.calls;
+        s.ps = m.nowPs();
+        s.hclk = m.rcc->hclk;
+        s.clockSource = m.rcc->source;
+        for (const auto& [key, entry] : m.logs) {
+            s.logs.push_back(entry);
+            s.logKey += size_t(entry.count) + 1000003;
+        }
+        return s;
+    });
+}
+
+void MainWindow::showStatus(const CpuSnapshot& s) {
+    // 模擬時間與實際時間的比例,取平均避免數字跳動
+    const qint64 wallMs = QDateTime::currentMSecsSinceEpoch();
+    if (sim.isRunning() && lastPs && wallMs > lastWallMs && s.ps >= lastPs) {
+        const double now = double(s.ps - lastPs) / 1e9 / double(wallMs - lastWallMs);
+        ratio = ratio * 0.6 + now * 0.4;
     }
-    t += QStringLiteral("<tr><td>MSP</td><td>%1</td><td>PSP</td><td>%2</td></tr></table>").arg(hx(s.msp), hx(s.psp));
-    QString fl; for (int i = 0; i < 4; i++) fl += (s.xpsr >> (31 - i) & 1) ? "NZCV"[i] : '-';
-    t += QStringLiteral("<p>旗標 %1&nbsp;&nbsp;PRIMASK %2%5<br>%3</p><p><b>呼叫堆疊</b><br>%4").arg(fl).arg(s.primask).arg(s.ipsr ? QStringLiteral("例外處理中:編號 %1").arg(s.ipsr) : "一般模式 (Thread)", where(s.r[15]), s.v7 ? QStringLiteral("&nbsp;&nbsp;BASEPRI %1&nbsp;&nbsp;FAULTMASK %2").arg(s.basepri, 2, 16, QLatin1Char('0')).arg(s.faultmask) : QString());
+    lastPs = s.ps;
+    lastWallMs = wallMs;
+
+    if (!sim.loaded()) {
+        status->setText("尚未載入韌體");
+        return;
+    }
+    QString state = "已暫停";
+    if (sim.isRunning()) state = "執行中";
+    else if (s.sleeping) state = "已暫停(休眠中)";
+
+    QString text = QStringLiteral("%1   %2 %3 MHz   模擬時間 %4")
+                       .arg(state, QString::fromStdString(s.clockSource))
+                       .arg(s.hclk / 1e6)
+                       .arg(LogicView::formatTime(double(s.ps)));
+    if (sim.isRunning()) text += QStringLiteral("   %1×").arg(ratio, 0, 'f', 2);
+    status->setText(text);
+}
+
+static QString hex(u32 v) {
+    return QString::fromStdString(hex8(v));
+}
+
+/// 位址轉成「函式+偏移」;沒有符號時顯示數字
+QString MainWindow::addressText(u32 address) const {
+    const std::string symbol = sim.image.at(address);
+    return (symbol.empty() ? "0x" + hex(address) : QString::fromStdString(symbol)).toHtmlEscaped();
+}
+
+void MainWindow::showCpu(const CpuSnapshot& s) {
+    static constexpr std::array<const char*, 16> Names{"R0", "R1", "R2",  "R3",  "R4",  "R5", "R6", "R7",
+                                                       "R8", "R9", "R10", "R11", "R12", "SP", "LR", "PC"};
+    constexpr int MaxCalls = 15;
+
+    QString t = "<table cellspacing=3>";
+    for (size_t i = 0; i < 16; i += 2) {
+        t += QStringLiteral("<tr><td>%1</td><td>%2&nbsp;&nbsp;</td><td>%3</td><td>%4</td></tr>")
+                 .arg(QLatin1String(Names[i]), hex(s.r[i]), QLatin1String(Names[i + 1]), hex(s.r[i + 1]));
+    }
+    t += QStringLiteral("<tr><td>MSP</td><td>%1</td><td>PSP</td><td>%2</td></tr></table>").arg(hex(s.msp), hex(s.psp));
+
+    QString flags;
+    for (int i = 0; i < 4; i++) flags += (s.xpsr >> (31 - i) & 1) ? "NZCV"[i] : '-';
+    t += QStringLiteral("<p>旗標 %1&nbsp;&nbsp;PRIMASK %2").arg(flags).arg(s.primask);
+    if (s.v7) {
+        t += QStringLiteral("&nbsp;&nbsp;BASEPRI %1&nbsp;&nbsp;FAULTMASK %2")
+                 .arg(s.basepri, 2, 16, QLatin1Char('0'))
+                 .arg(s.faultmask);
+    }
+    t += "<br>" + (s.ipsr ? QStringLiteral("例外處理中:編號 %1").arg(s.ipsr) : QString("一般模式 (Thread)")) + "</p>";
+
+    t += "<p><b>呼叫堆疊</b><br>" + addressText(s.r[15]);
     int shown = 0;
-    for (size_t i = s.calls.size(); i-- > 0 && shown < 15; shown++) t += "<br>" + where(s.calls[i].ret) + (s.calls[i].exc ? QStringLiteral(" ← 例外 %1").arg(s.calls[i].exc) : "");
+    for (auto call = s.calls.rbegin(); call != s.calls.rend() && shown < MaxCalls; ++call, ++shown) {
+        t += "<br>" + addressText(call->ret);
+        if (call->exc) t += QStringLiteral(" ← 例外 %1").arg(call->exc);
+    }
     t += "</p>";
-    if (s.fpOn) {
-        t += "<p><b>FPU</b>&nbsp;&nbsp;FPSCR " + hx(s.fpscr) + "</p><table cellspacing=3>";
-        for (int i = 0; i < 32; i += 2) { t += "<tr>"; for (int j = i; j < i + 2; j++) { float v; std::memcpy(&v, &s.fp[j], 4); t += QStringLiteral("<td>S%1</td><td>%2&nbsp;&nbsp;</td>").arg(j).arg(double(v), 0, 'g', 7); } t += "</tr>"; }
+
+    if (s.fpuEnabled) {
+        t += "<p><b>FPU</b>&nbsp;&nbsp;FPSCR " + hex(s.fpscr) + "</p><table cellspacing=3>";
+        for (size_t i = 0; i < s.fpu.size(); i++) {
+            float value;
+            std::memcpy(&value, &s.fpu[i], sizeof value);
+            if (i % 2 == 0) t += "<tr>";
+            t += QStringLiteral("<td>S%1</td><td>%2&nbsp;&nbsp;</td>").arg(i).arg(double(value), 0, 'g', 7);
+            if (i % 2 == 1) t += "</tr>";
+        }
         t += "</table>";
     }
-    if (t != lastRegs) { lastRegs = t; regs->setText(t); }
-    if (s.key != diagKey || !diag->count()) {
-        diagKey = s.key; diag->clear();
-        for (const auto& l : s.logs) {
-            auto* it = new QListWidgetItem(QStringLiteral("%1\n%2,於 %3%4").arg(QString::fromStdString(l.msg), LogicView::formatTime(double(l.ps)), where(l.pc), l.count > 1 ? QStringLiteral(",共 %1 次").arg(l.count) : ""));
-            if (l.error) it->setForeground(QColor("#d03a30"));
-            diag->addItem(it);
-        }
-        if (s.logs.empty()) diag->addItem("目前沒有問題。韌體設定有誤或使用未支援的功能時,會列在這裡。");
-    }
+
+    if (t == lastRegs) return;              // 沒有改變時不重設,才能選取文字
+    lastRegs = t;
+    ui->regs->setText(t);
 }
-void MainWindow::dragEnterEvent(QDragEnterEvent* e) { if (e->mimeData()->hasUrls()) e->acceptProposedAction(); }
-void MainWindow::dropEvent(QDropEvent* e) { if (const auto u = e->mimeData()->urls(); !u.isEmpty()) openFile(u.first().toLocalFile()); }
-void MainWindow::closeEvent(QCloseEvent* e) { lab.close(); QMainWindow::closeEvent(e); }
+
+void MainWindow::showDiagnostics(const CpuSnapshot& s) {
+    if (s.logKey == lastDiagKey && ui->diag->count()) return;
+    lastDiagKey = s.logKey;
+    ui->diag->clear();
+    for (const LogEntry& entry : s.logs) {
+        QString text = QStringLiteral("%1\n%2,於 %3")
+                           .arg(QString::fromStdString(entry.msg), LogicView::formatTime(double(entry.ps)), addressText(entry.pc));
+        if (entry.count > 1) text += QStringLiteral(",共 %1 次").arg(entry.count);
+        auto* item = new QListWidgetItem(text);
+        if (entry.error) item->setForeground(QColor("#d03a30"));
+        ui->diag->addItem(item);
+    }
+    if (s.logs.empty()) ui->diag->addItem("目前沒有問題。韌體設定有誤或使用未支援的功能時,會列在這裡。");
+}

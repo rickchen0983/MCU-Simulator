@@ -20,18 +20,26 @@
 
 ![實體邏輯分析儀視窗(圖中為示範波形)](docs/images/logic-analyzer.png)
 
-## 建置與執行
+## 快速開始
 
-需要 Visual Studio 2022(含 CMake 與 Ninja)與 Qt 6.8.3 (msvc2022_64)。Qt 預設位於 `D:\Qt`,裝在其他位置時請修改 `native\build_msvc.cmd`。
+1. 安裝 **Visual Studio 2022**(使用 C++ 的桌面開發)與 **Qt 6.8.3 (msvc2022_64)**,Qt 裝在 `D:\Qt`。
+2. 建置並執行:
 
-    native\build_msvc.cmd
-    build\native-msvc\mcusim-gui.exe
+       git clone https://github.com/rickchen0983/MCU-Simulator.git
+       cd MCU-Simulator
+       native\build_msvc.cmd
+       build\native-msvc\mcusim-gui.exe
 
-只使用實體邏輯分析儀:
+3. 按「執行」(F5),示範韌體的 LED 開始閃爍。
 
-    build\native-msvc\mcusim-gui.exe --la
+## 說明文件
 
-操作方式、Keil 安裝、測試方法,以及與實體板的差異,見 [native/README.md](native/README.md)。
+| 文件 | 內容 |
+|---|---|
+| [環境安裝](docs/setup.md) | 需要的軟體與版本、安裝步驟、建置問題 |
+| [操作教學](docs/tutorial.md) | 載入韌體、看波形、解析協定、Keil 除錯、實體邏輯分析儀、常見問題 |
+| [技術說明](native/README.md) | 詳細功能、測試方法、與實體板的差異、程式結構 |
+| [網頁版說明](docs/web.md) | 較早的瀏覽器版本 |
 
 ## 限制
 

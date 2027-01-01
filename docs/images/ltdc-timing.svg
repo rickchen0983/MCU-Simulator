@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" font-family="'Microsoft JhengHei','Noto Sans TC',sans-serif" font-size="15">
+  <rect width="960" height="300" fill="#ffffff"/>
+  <g stroke="#37474f" stroke-width="1.5">
+    <rect x="40" y="70" width="90" height="60" fill="#ffccbc"/><rect x="130" y="70" width="70" height="60" fill="#fff9c4"/>
+    <rect x="200" y="70" width="610" height="60" fill="#c8e6c9"/><rect x="810" y="70" width="80" height="60" fill="#e1bee7"/>
+  </g>
+  <g text-anchor="middle" fill="#212121">
+    <text x="465" y="32" font-weight="bold">螢幕的一列(單位:像素時脈)</text>
+    <text x="85" y="97">同步</text><text x="85" y="118">41</text><text x="165" y="97">後沿</text><text x="165" y="118">13</text>
+    <text x="505" y="97">有效畫面</text><text x="505" y="118">480</text><text x="850" y="97">前沿</text><text x="850" y="118">32</text>
+  </g>
+  <g stroke="#37474f" stroke-width="1.5"><path d="M40 135V250M130 135V165M200 135V190M810 135V215M890 135V240"/><path d="M40 165H130M40 190H200M40 215H810M40 240H890"/></g>
+  <g fill="#212121" font-size="14">
+    <text x="210" y="170">SSCR = 41 − 1 = 40</text><text x="210" y="195">BPCR = 41 + 13 − 1 = 53</text>
+    <text x="480" y="209">AWCR = 41 + 13 + 480 − 1 = 533</text><text x="480" y="234">TWCR = 41 + 13 + 480 + 32 − 1 = 565</text>
+    <text x="40" y="280">每個暫存器都是從左邊累加再減 1。有效畫面是第 54 ~ 533 個時脈,所以圖層的左右邊界 WHPCR 填 54 和 533。</text>
+  </g>
+</svg>

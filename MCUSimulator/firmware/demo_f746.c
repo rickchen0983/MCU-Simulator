@@ -5,7 +5,7 @@
 #include "font5x7.h"
 
 /* ---------------------------------------------------------------- 周邊位址與暫存器
- * 名稱與 ST 參考手冊 RM0385 相同 */
+ * 名稱與 ST 參考手冊 RM0385 相同,各暫存器的章節見 docs/registers.md */
 #define USART1 0x40011000u
 #define GPIO_CLOCKS 0x7FFu                      /* GPIOA ~ GPIOK */
 
@@ -91,7 +91,7 @@ static const uint32_t palette[8] = {
  *   CPU 執行 fill() 寫入 fb → LTDC 硬體不斷重複讀取 fb → 螢幕
  *
  * 位址由連結器在編譯時決定,程式裡一律用名字 fb,不寫死數字。
- * .framebuffer 這個標籤讓 stm32f746.ld 把它放在 LTDC 讀得到的 SRAM,放錯位置會編譯失敗 */
+ * .framebuffer 這個標籤讓 stm32f746.ld 把它完整放在 SRAM1/SRAM2,放錯位置會編譯失敗 */
 static uint8_t fb[W * H] __attribute__((section(".framebuffer"), aligned(64)));
 
 /* 把一個矩形填成同一個顏色。所有繪圖最後都由這裡寫入 framebuffer */

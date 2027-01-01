@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="'Microsoft JhengHei','Noto Sans TC',sans-serif" font-size="16">
+  <rect width="960" height="400" fill="#ffffff"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#37474f"/></marker></defs>
+  <g fill="#fff" stroke-width="2">
+    <rect x="30" y="50" width="200" height="90" rx="8" stroke="#1e88e5"/>
+    <rect x="30" y="230" width="200" height="120" rx="8" stroke="#8e24aa"/>
+    <rect x="360" y="50" width="260" height="300" rx="8" stroke="#43a047"/>
+    <rect x="750" y="230" width="180" height="120" rx="8" stroke="#37474f"/>
+  </g>
+  <g text-anchor="middle" fill="#212121">
+    <text x="130" y="85" font-weight="bold">CPU</text><text x="130" y="113" font-size="14">fill() 改變某些點</text>
+    <text x="130" y="258" font-weight="bold">LTDC 硬體</text><text x="130" y="286" font-size="14">CFBAR(在 0x400168AC)</text><text x="130" y="308" font-size="14">內容 = 0x20010000</text><text x="130" y="333" font-size="14">↑ 可由程式改寫</text>
+    <text x="490" y="80" font-weight="bold">SRAM 裡的 fb</text>
+    <text x="840" y="270" font-weight="bold">螢幕</text><text x="840" y="298" font-size="14">480 × 272</text><text x="840" y="322" font-size="14">約 59 張 / 秒</text>
+  </g>
+  <g font-size="14" fill="#212121">
+    <rect x="380" y="100" width="220" height="34" fill="#e8f5e9" stroke="#43a047"/><text x="390" y="122">0x20010000  第 0 列(480 B)</text>
+    <rect x="380" y="140" width="220" height="34" fill="#e8f5e9" stroke="#43a047"/><text x="390" y="162">0x200101E0  第 1 列</text>
+    <text x="490" y="205" text-anchor="middle">⋮</text>
+    <rect x="380" y="225" width="220" height="34" fill="#e8f5e9" stroke="#43a047"/><text x="390" y="247">0x2002FC20  第 271 列</text>
+    <text x="490" y="300" text-anchor="middle">CFBLR:一列幾個位元組</text><text x="490" y="325" text-anchor="middle">CFBLNR:共有幾列</text>
+  </g>
+  <g stroke="#37474f" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M230 95H355"/><path d="M230 275H300V117H375"/><path d="M620 290H745"/>
+  </g>
+  <g font-size="14" fill="#37474f" text-anchor="middle"><text x="292" y="84">寫入</text><text x="302" y="375">CFBAR 指向第一個點</text><text x="682" y="278">不斷重複讀取</text></g>
+</svg>

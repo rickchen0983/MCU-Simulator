@@ -99,7 +99,7 @@
 |---|---|
 | `MCUSimulator/firmware/demo_l476.c`、`demo_f746.c` | 兩塊板子的示範韌體 |
 | `MCUSimulator/firmware/common/` | 啟動程式、連結設定、暫存器定義、字型 |
-| `MCUSimulator/tools/build_fw.py` | 編譯 L476、F746 韌體 |
+| `MCUSimulator/tools/build_fw.py` | 編譯 L476、F746 韌體,說明見 [firmware.md](firmware.md) |
 | `MCUSimulator/tools/gen_chips.py` | 由 STM32CubeMX 的資料產生 `core/gen/` |
 | `MCUSimulator/third_party/fx2lafw/` | sigrok 的分析儀韌體與授權條款 |
 

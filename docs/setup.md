@@ -125,7 +125,7 @@ Qt Creator 在 `D:\Qt\Tools\QtCreator\bin\qtcreator.exe`。Qt 裝在其他位置
        python tools\build.py
        python MCUSimulator\tools\build_fw.py
 
-測試指令見 [MCUSimulator/README.md](../MCUSimulator/README.md#測試)。
+每個參數的意思、手動編譯與測試韌體的方法,見[示範韌體的編譯與測試](firmware.md)。模擬器的其他測試見 [MCUSimulator/README.md](../MCUSimulator/README.md#測試)。
 
 ## 建置時的問題
 

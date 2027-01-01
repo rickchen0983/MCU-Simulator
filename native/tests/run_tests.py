@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 FW = ROOT / 'build'
-EXE = str(Path(sys.argv[1]).resolve()) if len(sys.argv) > 1 else str(FW / 'native/mcusim.exe')
+EXE = str(Path(sys.argv[1]).resolve()) if len(sys.argv) > 1 else str(FW / 'qt/mcusim.exe')
 sys.stdout.reconfigure(encoding='utf-8')
 fails = []
 

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'native/tools'), str(ROOT / 'native/tests')]
 from build_fw import CPU, OUT, build, demos  # noqa: E402
 
-EXE = str(OUT / 'native/mcusim.exe')
+EXE = str(OUT / 'qt/mcusim.exe')
 BOARD = {'l476': 'l476g-disco', 'f746': 'f746g-disco'}
 T, N = ROOT / 'tests/firmware', ROOT / 'native/tests/fw'
 fails = []

@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "qt-mingw",
+      "displayName": "MCU 模擬器 (Qt 6.8.3 MinGW)",
+      "description": "Qt 不在 D:/Qt 時,修改下面的路徑",
+      "cmakeExecutable": "D:/Qt/Tools/CMake_64/bin/cmake.exe",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/qt",
+      "environment": {
+        "PATH": "D:/Qt/Tools/mingw1310_64/bin;D:/Qt/6.8.3/mingw_64/bin;D:/Qt/Tools/Ninja;$penv{PATH}"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "D:/Qt/6.8.3/mingw_64",
+        "CMAKE_CXX_COMPILER": "D:/Qt/Tools/mingw1310_64/bin/g++.exe",
+        "CMAKE_MAKE_PROGRAM": "D:/Qt/Tools/Ninja/ninja.exe"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "qt-mingw", "configurePreset": "qt-mingw" }
+  ]
+}

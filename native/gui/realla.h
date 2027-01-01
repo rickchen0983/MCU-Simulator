@@ -21,11 +21,12 @@ public:
     static QStringList comPorts();                              // 例:「COM3 STMicroelectronics STLink Virtual COM Port」
     explicit RealLa(QObject* parent = nullptr);
     ~RealLa() override { stop(); }
-    bool start(int hz, const Trigger& t = {});                                         // 清除舊記錄並在背景開始;裝置問題由 finished 回報
+    bool start(int hz, const Trigger& t);                                              // 清除舊記錄並在背景開始;裝置問題由 finished 回報
     void stop();
     bool capturing() const { return active; }
     void clear();
-    void begin(int hz, const Trigger& t = {});                                         // 清空並設定取樣率(start 與測試使用)
+    void begin(int hz) { begin(hz, Trigger()); }
+    void begin(int hz, const Trigger& t);                                              // 清空並設定取樣率(start 與測試使用)
     void ingest(const u8* p, size_t n);                         // 加入取樣值,每個位元組為 8 個通道
     void save(const QString& path); void open(const QString& path);      // 失敗時丟出 std::runtime_error
     // 以下在 lock() 期間存取

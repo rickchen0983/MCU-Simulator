@@ -22,15 +22,35 @@
 
 ## 快速開始
 
-1. 安裝 **Visual Studio 2022**(使用 C++ 的桌面開發)與 **Qt 6.8.3 (msvc2022_64)**,Qt 裝在 `D:\Qt`。
-2. 建置並執行:
+1. 安裝 **Qt 6.8.3 (MinGW 64-bit)** 與 **Qt Creator**,裝在 `D:\Qt`,步驟見[環境安裝](docs/setup.md)。
+2. 下載原始碼:
 
        git clone https://github.com/rickchen0983/MCU-Simulator.git
-       cd MCU-Simulator
-       native\build_msvc.cmd
-       build\native-msvc\mcusim-gui.exe
 
-3. 按「執行」(F5),示範韌體的 LED 開始閃爍。
+3. 以 Qt Creator 開啟專案檔 **`native/CMakeLists.txt`**,選擇 **MCU 模擬器 (Qt 6.8.3 MinGW)**。
+4. 執行目標選 **mcusim-gui**,按 Ctrl+B 建置、Ctrl+R 執行。
+5. 在模擬器按「執行」(F5),示範韌體的 LED 開始閃爍。
+
+## 資料夾
+
+| 資料夾 | 用途 |
+|---|---|
+| [`native/`](native/) | **目前使用的 C++ / Qt 版**,專案檔在這裡 |
+| [`native/gui/`](native/gui/) | 視窗畫面(`.ui`,以 Qt Designer 編輯)與畫面的程式 |
+| [`native/core/`](native/core/) | 模擬核心:CPU、周邊、協定解碼 |
+| [`native/cli/`](native/cli/) | 命令列版 |
+| [`native/keil/`](native/keil/) | Keil µVision 除錯驅動 |
+| [`native/firmware/`](native/firmware/) | L476、F746 示範韌體的原始碼 |
+| [`native/tests/`](native/tests/) | C++ 版的自動測試 |
+| [`native/tools/`](native/tools/) | 編譯韌體、產生晶片資料的工具 |
+| [`native/third_party/`](native/third_party/) | 實體邏輯分析儀的韌體(sigrok,GPL) |
+| [`docs/`](docs/) | 說明文件與圖片 |
+| [`firmware/`](firmware/) | F030 示範韌體的原始碼 |
+| [`tools/`](tools/) | 編譯 F030 韌體的工具 |
+| [`js/`](js/) | 較早的網頁版程式 |
+| [`tests/`](tests/) | 網頁版的測試,以及共用的測試韌體 |
+
+每個檔案的用途,以及修改某個功能時要看哪裡,見[資料夾說明](docs/structure.md)。
 
 ## 說明文件
 
@@ -38,6 +58,7 @@
 |---|---|
 | [環境安裝](docs/setup.md) | 需要的軟體與版本、安裝步驟、建置問題 |
 | [操作教學](docs/tutorial.md) | 載入韌體、看波形、解析協定、Keil 除錯、實體邏輯分析儀、常見問題 |
+| [資料夾說明](docs/structure.md) | 每個資料夾與檔案的用途、修改功能時要看哪裡 |
 | [技術說明](native/README.md) | 詳細功能、測試方法、與實體板的差異、程式結構 |
 | [網頁版說明](docs/web.md) | 較早的瀏覽器版本 |
 

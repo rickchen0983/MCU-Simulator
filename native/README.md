@@ -33,17 +33,17 @@
 
 ## 建置與執行
 
-    native\build_msvc.cmd
-    build\native-msvc\mcusim-gui.exe [韌體]
-    build\native-msvc\mcusim.exe build\demo.elf --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
+以 Qt Creator 開啟 `native\CMakeLists.txt` 建置,步驟見[環境安裝](../docs/setup.md#3-以-qt-creator-開啟與建置)。產生的程式:
 
-    build\native-msvc\mcusim.exe build\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
+    build\qt\mcusim-gui.exe [韌體]
+    build\qt\mcusim.exe native\gui\demo.elf --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
+    build\qt\mcusim.exe native\gui\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
 
 圖形介面手動選過開發板後固定使用該板,韌體看起來不符時只提醒;未選過時依韌體自動切換。
 
 命令列版未指定 `--board` 時自動判斷;`--touch`、`--shot` 只適用於 F746。
 
-需要 Visual Studio 2022 與 Qt 6.8.3(安裝於 `D:\Qt`,路徑寫在 `build_msvc.cmd`)。找不到 Qt 時只建置命令列版。
+也可以用 Visual Studio 2022 與 Qt 6.8.3 msvc2022_64 建置:執行 `native\build_msvc.cmd`,輸出在 `build\native-msvc`。F746 示範韌體以 MinGW 建置的版本執行較快。找不到 Qt 時只建置命令列版。
 
 ## 在 Keil µVision 除錯
 
@@ -51,7 +51,6 @@
 
 安裝(先關閉 Keil;會先備份 `TOOLS.INI`,加上 `-Remove` 可移除):
 
-    native\build_msvc.cmd
     native\keil\build.cmd
     pwsh -File native\keil\install.ps1
 
@@ -64,16 +63,18 @@
 - 單步時不進入中斷;執行 (F5) 時中斷正常。
 - 不支援條件中斷點(可用次數或存取中斷點)、Trace、程式碼涵蓋率。
 - Keil 連線期間,模擬器視窗的執行與單步停用,請在 Keil 操作。
+- 按下除錯時優先開啟 `build\qt` 的模擬器,沒有時才用 `build\native-msvc` 的。
 - DLL 位於 `build\native-msvc`;移動專案資料夾後要重新執行 `install.ps1`。記錄檔在 `%TEMP%\mcusim_keil.log`。
 
 ## 測試
 
     python tools\build.py                                                  (編譯測試韌體)
-    python native\tests\run_tests.py build\native-msvc\mcusim.exe          (核心與波形)
+    python native\tests\run_tests.py                                       (核心與波形)
     python native\tools\build_fw.py                                         (編譯 L476 / F746 示範韌體)
     python native\tests\run_v7.py                                          (L476 / F746:指令集、波形、自動判斷)
     python native\tests\st_examples.py                                     (ST 官方範例 35 項,需要 STM32Cube 套件)
-    build\native-msvc\gui_test.exe build                                   (介面,截圖存到 build)
+    set PATH=D:\Qt\6.8.3\mingw_64\bin;%PATH%
+    build\qt\gui_test.exe build                                            (介面,截圖存到 build;加 --la 測試實體分析儀)
     native\keil\build.cmd test
     cd build\native-msvc & keil_test.exe mcusim_keil.dll ..\..\native\gui\demo_l476.elf STM32L476VGTx gyro      (Keil 驅動,不需要開啟 Keil)
 
@@ -96,7 +97,7 @@
 | `gui/framespanel.ui` | 協定解析清單與搜尋 | `gui/framespanel.cpp` |
 | `gui/lawindow.ui` | 實體 LA 視窗 | `gui/lawindow.cpp` |
 
-用 `D:\Qt\6.8.3\msvc2022_64\bin\designer.exe` 開啟 `.ui` 檔,修改後重新建置即可。
+在 Qt Creator 點兩下 `.ui` 檔即可編輯,修改後重新建置。
 
 - 程式以 `objectName`(例如 `runButton`)找到元件;改名或刪除元件時,程式也要一起修改。
 - 下拉選單的項目順序與 `.cpp` 開頭的數值表對應;增減項目時兩邊都要改。
@@ -104,4 +105,4 @@
 
 ## 程式結構
 
-`core/` 模擬核心(不依賴 Qt;晶片定義在 `stm32f030.cpp`、`stm32big.cpp`)、`cli/` 命令列、`gui/` 圖形介面(板子定義在 `boards.cpp`)、`keil/` Keil 除錯驅動(32 位元 DLL,經具名管道連到 `gui/keilserver.cpp`)。
+見[資料夾說明](../docs/structure.md)。

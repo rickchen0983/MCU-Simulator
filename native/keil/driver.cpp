@@ -80,9 +80,10 @@ struct Link {
         error = "模擬器沒有回應";
         return false;
     }
-    bool launch() {                                                  // 模擬器與本 DLL 放在同一個資料夾
+    bool launch() {                                                  // 優先使用 Qt Creator 建置的 build\qt,否則用與本 DLL 同資料夾的版本
         wchar_t path[MAX_PATH]; GetModuleFileNameW(self, path, MAX_PATH);
         std::wstring dir = path; dir.resize(dir.find_last_of(L'\\') + 1);
+        if (GetFileAttributesW((dir + L"..\\qt\\mcusim-gui.exe").c_str()) != INVALID_FILE_ATTRIBUTES) dir += L"..\\qt\\";
         std::wstring exe = dir + L"mcusim-gui.exe", cmd = L"\"" + exe + L"\" --keil";
         STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
         if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi)) { error = "無法啟動模擬器 " + narrow(exe, CP_UTF8); return false; }
@@ -150,17 +151,16 @@ std::vector<keil::BreakSpec> breakSpecs() {
 bool shouldStop(const State& s, u32 temp) {
     if (stopReq || (s.why != keil::Break && s.why != keil::Watch)) return true;
     if (s.why == keil::Break && s.pc == (temp & ~1u)) return true;
-    bool known = false, stop = false;
+    bool stop = false;                                               // 清單中找不到 = 停下的瞬間剛好被移除,繼續執行
     for (Breakpoint* b = bpHead ? *bpHead : nullptr; b; b = b->next) {
         if (!b->enabled) continue;
         if (s.why == keil::Break ? b->type != AddressBreak || (b->adr & ~1u) != s.pc : b->type != AccessBreak || b->adr != s.watch) continue;
-        known = true;
         if (b->type == AccessBreak && b->recalc && b->expr && callback) { running = false; const bool t = callback(CbTrueExpr, b->expr); running = true; if (!t) continue; }
         if (b->rcount > 1) { b->rcount--; continue; }
         if (b->cmd && *b->cmd && callback) { running = false; callback(CbExecCmd, b->cmd); running = true; continue; }
         stop = true;
     }
-    return stop || !known;
+    return stop;
 }
 u32 run(u32 temp, Addr* pos) {                                       // 在 µVision 的執行緒中等到停止
     static bool warned = false;

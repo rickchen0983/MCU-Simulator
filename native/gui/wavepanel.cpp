@@ -4,6 +4,7 @@
 
 #include <QFileDialog>
 #include <QFontDatabase>
+#include <filesystem>
 #include <fstream>
 
 // 與 wavepanel.ui 下拉選單的項目順序相同;「協定解析」的順序同 BusConfig::Proto
@@ -205,7 +206,7 @@ void WavePanel::exportTrace() {
         }
     });
 
-    std::ofstream out(file.toStdWString(), std::ios::binary);
+    std::ofstream out(std::filesystem::path(file.toStdWString()), std::ios::binary);
     if (file.endsWith(".csv", Qt::CaseInsensitive)) writeCsv(out, channels);
     else writeVcd(out, channels, endPs);
     out.close();

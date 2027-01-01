@@ -10,7 +10,7 @@ sys.path[:0] = [str(ROOT / 'native/tools')]
 from build_fw import CPU, find_gcc  # noqa: E402
 
 REPO = Path(os.environ.get('STM32CUBE', Path.home() / 'STM32Cube/Repository'))
-EXE = str(ROOT / 'build/native/mcusim.exe')
+EXE = str(ROOT / 'build/qt/mcusim.exe')
 L4 = sorted(REPO.glob('STM32Cube_FW_L4*/Projects/32L476GDISCOVERY'))[-1]
 F7 = sorted(REPO.glob('STM32Cube_FW_F7*/Projects/STM32746G-Discovery'))[-1]
 POOL = ThreadPoolExecutor(6)

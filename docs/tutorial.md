@@ -14,7 +14,7 @@
 
 ## 1. 第一次執行
 
-開啟 `build\native-msvc\mcusim-gui.exe`,會自動載入 Nucleo-F030R8 的示範韌體。
+開啟 `build\qt\mcusim-gui.exe`,會自動載入 Nucleo-F030R8 的示範韌體。
 
 1. 按「**執行**」(F5),板子上的 LD2 開始閃爍。
 2. 右側「**序列埠**」分頁會出現示範程式的文字。在下方輸入 `h` 按 Enter,會列出可用的指令。
@@ -134,7 +134,7 @@ UART 腳位會依韌體設定的鮑率自動解碼。以 GPIO 模擬的 UART,在
 
 在模擬器按「**實體 LA…**」,或單獨開啟:
 
-    build\native-msvc\mcusim-gui.exe --la
+    build\qt\mcusim-gui.exe --la
 
 視窗最下方顯示分析儀是否連線、所在的 USB 孔與驅動狀態。它不能與 PulseView 同時使用。
 
@@ -180,11 +180,11 @@ UART 腳位會依韌體設定的鮑率自動解碼。以 GPIO 模擬的 UART,在
 
 解碼序列埠,並匯出波形:
 
-    build\native-msvc\mcusim.exe native\gui\demo.elf --time 200ms --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
+    build\qt\mcusim.exe native\gui\demo.elf --time 200ms --decode PA2:115200 --probe PA5,PA6 --vcd out.vcd
 
 在 1 秒時觸碰 F746 的螢幕,並儲存畫面:
 
-    build\native-msvc\mcusim.exe native\gui\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
+    build\qt\mcusim.exe native\gui\demo_f746.elf --time 2s --touch 100,100@1s --shot screen.bmp
 
 | 選項 | 功能 |
 |---|---|

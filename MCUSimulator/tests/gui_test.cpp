@@ -11,6 +11,8 @@
 #include <QScrollArea>
 #include <QSlider>
 #include <QApplication>
+#include <QDir>
+#include <QToolButton>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QLabel>
@@ -234,6 +236,7 @@ int main(int argc, char** argv) {
 
     std::printf("F746G-DISCO\n");
     pick("f746g-disco"); check("換板並載入示範", w.sim.board() == "f746g-disco" && w.sim.loaded());
+    check("載入後提示已載入的韌體", w.notice->isVisible() && w.notice->text().contains("已載入 demo_f746.elf")); shot("gui-loaded.png");
     key(Qt::Key_F5); QTest::qWait(1500);
     v = speed(); std::printf("  即時倍率 %.3f\n", v);
     auto pixels = [&] { return w.sim.with([](Machine& m) { std::vector<u32> px; int a, b; dynamic_cast<Stm32f746&>(m).screen(px, a, b); return px; }); };
@@ -248,6 +251,15 @@ int main(int argc, char** argv) {
     QTest::mousePress(w.board, Qt::LeftButton, {}, w.board->buttonPoint(0)); QTest::qWait(150); QTest::mouseRelease(w.board, Qt::LeftButton, {}, w.board->buttonPoint(0)); QTest::qWait(500);
     check("按下 B1 清除畫面", diff(before, pixels()) < 200); shot("gui-f746-clear.png");
     check("無診斷訊息", errors() == 0);
+    {   // SD 卡:選資料夾、存成映像檔、插入映像檔、退卡
+        auto inserted = [&] { return w.sim.with([](Machine& m) { return m.pinLevel(2, 13) == Level::Low; }); }; auto* b = w.findChild<QToolButton*>("sdButton");
+        QDir().mkpath(dir + "/sd/資料"); QFile f(dir + "/sd/資料/讀我.txt"); (void)f.open(QIODevice::WriteOnly); f.write("hello"); f.close();
+        check("未插卡", b && b->isVisible() && !inserted());
+        check("插入資料夾", w.insertCard(dir + "/sd") && inserted() && b->text() == "SD 卡:sd"); shot("gui-sd.png");
+        w.sim.saveCard((dir + "/sd.img").toStdWString()); check("插入映像檔", w.insertCard(dir + "/sd.img") && inserted() && b->text() == "SD 卡:sd.img");
+        check("來源不存在:保留原來的卡", !w.insertCard(dir + "/none.img") && inserted() && w.notice->isVisible());
+        check("退卡", w.insertCard({}) && !inserted() && b->text() == "SD 卡"); QDir(dir + "/sd").removeRecursively(); QFile::remove(dir + "/sd.img");
+    }
     key(Qt::Key_F5);
     protocol(1);
     { const QStringList l = frameRows(); std::printf("  %d 筆:%s\n", int(l.size()), l.mid(0, 4).join(" | ").toUtf8().constData());

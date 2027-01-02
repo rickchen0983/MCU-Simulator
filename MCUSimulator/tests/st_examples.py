@@ -121,6 +121,7 @@ CASES = [
     ('f746', F + 'QSPI/QSPI_ExecuteInPlace', '3s', [], [edges(LD1, 12)]),
     ('f746', F + 'TIM/TIM_TimeBase', '2200ms', [], [edges(LD1, 4)]),
     ('f746', F + 'RCC/RCC_ClockConfig', '1s', [], [edges(LD1, 9)]),
+    ('f746', 'Applications/FatFs/FatFs_uSD', '12s', [], [on(LD1), clean], ['--sd', str(ROOT / 'MCUSimulator/firmware')]),
     ('f746', F + 'BSP', '300ms', [], [colours((255, 255, 255), (0, 0, 255), (0, 0, 128))]),
     ('f746', 'Applications/FreeRTOS/FreeRTOS_DelayUntil', '1900ms', [], [edges(LD1, 9)]),
     ('f746', 'Applications/FreeRTOS/FreeRTOS_Mail', '2200ms', [], [edges(LD1, 9)]),

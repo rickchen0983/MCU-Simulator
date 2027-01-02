@@ -113,6 +113,12 @@ double RccF7::kernelClock(const Periph& p) {
     }
     if (n.rfind("I2C", 0) == 0) { const u32 s = c >> (16 + 2 * (n[3] - '1')) & 3; return s == 0 ? pclk[1] : s == 1 ? sysclk : 16e6; }
     if (n == "ADC") return pclk[2];
+    if (n == "SDMMC1") {                                            // SYSCLK,或來自 PLL Q / PLLSAI P 的 48 MHz
+        const u32 q = reg(4) >> 24 & 15, s = reg(0x88);
+        if (c >> 28 & 1) return sysclk;
+        if (c >> 27 & 1) return reg(0) >> 28 & 1 ? vcoIn() * (s >> 6 & 511) / (2 * ((s >> 16 & 3) + 1)) : 0;
+        return (reg(0) >> 25 & 1) && q ? vcoIn() * (reg(4) >> 6 & 511) / q : 0;
+    }
     if (n == "LTDC") { const u32 s = reg(0x88); return (reg(0) >> 28 & 1) && (s >> 28 & 7) ? vcoIn() * (s >> 6 & 511) / (s >> 28 & 7) / (2u << (reg(0x8C) >> 16 & 3)) : 0; }
     return pclk[p.gate.bus];
 }
@@ -256,6 +262,7 @@ void DmaCtl::resolve(int i) {
 void DmaCtl::start(int i) {
     Ch& c = ch[size_t(i)];
     resolve(i); active = true;
+    if (flowed(c)) c.ndtr = 0xFFFF;                                 // 長度由周邊決定,硬體固定為 0xFFFF
     c.count = c.ndtr; c.done = 0; c.on = c.ndtr != 0; c.half = false; c.left = 0;
     if (!c.on) return;
     if (m2m(c)) c.left = 4ull * c.ndtr + 8;
@@ -294,6 +301,7 @@ void DmaCtl::pump() {
                 it->first->dmaAck(it->second);
                 m.mark(it->first); m.mark(this);
                 item(c, c.done++);
+                if (flowed(c)) { c.ndtr--; if (it->first->dmaEnd(it->second)) finish(c); if (m.tracing()) m.tracePins(); continue; }
                 c.ndtr--;
                 if (!c.half && c.ndtr <= c.count / 2) { c.half = true; c.flags |= 2; }
                 if (!c.ndtr) finish(c);

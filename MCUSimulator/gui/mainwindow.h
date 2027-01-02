@@ -19,6 +19,7 @@ public:
 
     bool openFile(const QString& path);
     void loadDemo();
+    bool insertCard(const QString& source);  // 資料夾或映像檔;空字串表示退卡
 
     Simulator sim;
     KeilServer keil{sim};
@@ -46,6 +47,8 @@ private:
 
     std::unique_ptr<Ui::MainWindow> ui;
     QLabel* status;                         // 狀態列右側的文字
+    QString cardPath;                       // SD 卡內容的來源;空字串 = 未插卡
+    QString firmwareName;
     QString path;                           // 目前的韌體檔案;示範韌體為空
     bool redrawPending = false;
 
@@ -59,6 +62,8 @@ private:
     size_t lastDiagKey = 0;
 
     void setupWidgets();
+    void setupCardMenu();
+    void saveCard();
     void connectActions();
     void connectSimulator();
     void startTimers();
@@ -84,4 +89,5 @@ private:
     void showDiagnostics(const CpuSnapshot& s);
     QString addressText(u32 address) const;
     void showNotice(const QString& text, bool error);
+    void showSuccess(const QString& text);  // 綠色;尚未執行時加上「按執行開始」
 };

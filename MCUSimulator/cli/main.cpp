@@ -27,6 +27,9 @@ static const char* kUsage = R"(用法:mcusim <韌體.elf|.hex|.bin> [選項]
   --uart USART2=文字@1ms  在指定時間由序列埠送入文字(支援 \r \n)
   --touch 120,80@1s       觸控螢幕按下的座標,off 表示放開(F746)
   --shot 檔案.bmp         結束時儲存螢幕畫面(F746)
+  --sd 資料夾或映像檔     插入 microSD 卡,內容為資料夾的檔案或整張卡的 .img(F746)
+                          加上 @時間 表示在該時間插入,--sd off@1s 為退卡
+  --sd-save 檔案.img      結束時將卡片內容(含韌體寫入的資料)存成映像檔
   --adc 0=1.65            設定類比輸入電壓(通道編號或腳位,如 PA0=1.65)
   --dump 符號[:字數]      結束時印出變數內容
   --no-halt-on-fault      HardFault 時繼續執行韌體的處理函式
@@ -57,7 +60,7 @@ static int run(int argc, char** argv) {
     struct Decode { int port, pin; UartFormat f; };
     std::vector<Decode> decodes;
     std::vector<std::string> dumps;
-    std::string file, vcd, csv, shot;
+    std::string file, vcd, csv, shot, sdSave; std::shared_ptr<SdCard> card;
     u64 duration = 1'000'000'000'000, cyc = 0; bool state = false;
     std::string board;
     for (int i = 1; i < argc; i++) {                                // 其他選項要依開發板檢查,所以先決定開發板
@@ -119,6 +122,16 @@ static int run(int argc, char** argv) {
             if (h != "off") { const auto c = split(h, ','); if (c.size() != 2) throw std::runtime_error("座標格式錯誤:" + h); pts.push_back({std::stoi(c[0]), std::stoi(c[1])}); }
             events.push_back({t, [f746, pts] { f746->touch(pts); }});
         }
+        else if (a == "--sd") {
+            if (!f746) throw std::runtime_error("--sd 只適用於 f746g-disco");
+            const std::string s = val(); const size_t k = s.rfind('@');
+            const bool timed = k != std::string::npos && !std::filesystem::exists(s);
+            const std::string what = timed ? s.substr(0, k) : s; const u64 t = timed ? parseTime(s.substr(k + 1)) : 0;
+            const auto c = what == "off" ? nullptr : SdCard::open(what);
+            if (c) card = c;
+            if (t) events.push_back({t, [f746, c] { f746->insertCard(c); }}); else f746->insertCard(c);
+        }
+        else if (a == "--sd-save") sdSave = val();
         else if (a == "--dump") dumps.push_back(val());
         else if (a == "--no-halt-on-fault") m.haltOnFault = false;
         else if (a == "--state") state = true;
@@ -159,6 +172,7 @@ static int run(int argc, char** argv) {
         std::cerr << "[" << c.name << " UART] " << bytes.size() << " bytes,錯誤 " << errs << ":\n" << s << '\n';
     }
     auto save = [&](const std::string& f, auto fn) { if (f.empty()) return; std::ofstream o(f, std::ios::binary); fn(o); if (!o) throw std::runtime_error("無法寫入 " + f); };
+    if (!sdSave.empty()) { if (!card) throw std::runtime_error("--sd-save 需要搭配 --sd"); card->save(sdSave); }
     save(vcd, [&](std::ostream& o) { writeVcd(o, m.trace, endPs); });
     save(csv, [&](std::ostream& o) { writeCsv(o, m.trace); });
     if (l476 && l476->lcd->on()) {

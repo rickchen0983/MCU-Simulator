@@ -4,6 +4,7 @@
 #include <QDateTime>
 #include <QDragEnterEvent>
 #include <QFileDialog>
+#include <QMenu>
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QMimeData>
@@ -75,6 +76,27 @@ void MainWindow::setupWidgets() {
 
     board->setSimulator(sim);
     wave->setup(sim, framesPanel);
+    setupCardMenu();
+}
+
+void MainWindow::setupCardMenu() {
+    auto* menu = new QMenu(this);
+    ui->sdButton->setMenu(menu);
+    menu->addAction("選擇資料夾,把裡面的檔案當成卡片內容…", this, [this] {
+        const QString dir = QFileDialog::getExistingDirectory(this, "選擇 SD 卡的內容", cardPath);
+        if (!dir.isEmpty()) insertCard(dir);
+    });
+    menu->addAction("選擇整張卡的映像檔 (.img)…", this, [this] {
+        const QString file = QFileDialog::getOpenFileName(this, "選擇 SD 卡映像檔", cardPath, "SD 卡映像檔 (*.img *.bin);;所有檔案 (*)");
+        if (!file.isEmpty()) insertCard(file);
+    });
+    menu->addSeparator();
+    QAction* reload = menu->addAction("重新讀取內容", this, [this] { insertCard(cardPath); });
+    QAction* save = menu->addAction("將目前內容存成映像檔…", this, &MainWindow::saveCard);
+    QAction* eject = menu->addAction("退出 SD 卡", this, [this] { insertCard({}); });
+    connect(menu, &QMenu::aboutToShow, this, [=, this] {
+        for (QAction* a : {reload, save, eject}) a->setEnabled(!cardPath.isEmpty());
+    });
 }
 
 void MainWindow::connectActions() {
@@ -191,14 +213,16 @@ void MainWindow::load(const QByteArray& firmware, const QString& name) {
     const std::string other = sim.load(firmware, name, chosen);      // 韌體看起來屬於另一塊板子時傳回它的代號
     setWindowTitle(name + " — MCU 模擬器 (" + boards->currentText() + ")");
 
+    firmwareName = name;
     QString text;
     if (!other.empty() && !chosen) {
-        text = "已依韌體內容切換到 " + boards->currentText();
+        text = "已載入 " + name + ",並依韌體內容切換到 " + boards->currentText() + "。";
     } else if (!other.empty()) {
         const QString otherName = boards->itemText(boards->findData(QString::fromStdString(other)));
-        text = "這個韌體看起來是給 " + otherName + " 的;目前依您的選擇使用 " + boards->currentText() + "。";
+        text = "已載入 " + name + ",但這個韌體看起來是給 " + otherName + " 的;目前依您的選擇使用 " + boards->currentText() + "。";
     }
-    showNotice(text, false);
+    if (!other.empty() && chosen) showNotice(text, false);
+    else showSuccess(text.isEmpty() ? "已載入 " + name + "。" : text);
 
     serial->clear();
     logic->clearCursors();
@@ -207,6 +231,36 @@ void MainWindow::load(const QByteArray& firmware, const QString& name) {
     updateActions();
     refresh();
     refreshSlow();
+}
+
+bool MainWindow::insertCard(const QString& source) {
+    QString text;
+    try {
+        std::shared_ptr<SdCard> card;
+        if (!source.isEmpty()) card = SdCard::open(source.toStdWString());
+        if (card && QFileInfo(source).isDir()) text = QStringLiteral("SD 卡已插入:%1 個檔案,容量 %2 MB。韌體寫入的資料不會改動原資料夾。").arg(card->files).arg(card->disk.size() >> 20);
+        else if (card) text = QStringLiteral("SD 卡已插入:容量 %1 MB。韌體寫入的資料不會改動原映像檔。").arg(card->disk.size() >> 20);
+        else text = "SD 卡已退出。";
+        sim.insertCard(card);
+    } catch (const std::exception& e) {
+        showNotice("無法插入 SD 卡:" + QString::fromUtf8(e.what()), true);
+        return false;
+    }
+    cardPath = source;
+    ui->sdButton->setText(source.isEmpty() ? "SD 卡" : "SD 卡:" + QFileInfo(source).fileName());
+    showSuccess(text);
+    return true;
+}
+
+void MainWindow::saveCard() {
+    const QString file = QFileDialog::getSaveFileName(this, "儲存 SD 卡內容", "sdcard.img", "SD 卡映像檔 (*.img)");
+    if (file.isEmpty()) return;
+    try {
+        sim.saveCard(file.toStdWString());
+        statusBar()->showMessage("已儲存 " + file, 5000);
+    } catch (const std::exception& e) {
+        showNotice(QString::fromUtf8(e.what()), true);
+    }
 }
 
 void MainWindow::runOrPause() {
@@ -260,6 +314,7 @@ void MainWindow::closeEvent(QCloseEvent* e) {
 
 /// 換板後更新與開發板有關的元件
 void MainWindow::boardChanged() {
+    firmwareName.clear();
     const BoardDef& def = boardDef(sim.board());
     statusBar()->clearMessage();
     if (!logic->follow) emit logic->followChanged(true);
@@ -273,6 +328,7 @@ void MainWindow::boardChanged() {
     });
     ui->port->setCurrentText(def.id == "f746g-disco" ? "USART1" : "USART2");    // 接到 ST-LINK 虛擬序列埠的那一個
     buildAnalogPage();
+    ui->sdButton->setVisible(def.id == "f746g-disco");             // 只有這塊板子有 microSD 插槽
 
     serial->clear();
     showNotice({}, false);
@@ -354,6 +410,7 @@ void MainWindow::keilConnectionChanged(bool connected) {
     if (connected) {
         path.clear();
         setWindowTitle("Keil 除錯中 — MCU 模擬器 (" + boards->currentText() + ")");
+        firmwareName.clear();                                       // 韌體改由 Keil 寫入
         showNotice("由 Keil µVision 控制中:請在 Keil 執行、單步與設定中斷點。", false);
     } else {
         setWindowTitle("MCU 模擬器 — " + boards->currentText());
@@ -383,6 +440,16 @@ void MainWindow::showNotice(const QString& text, bool error) {
     notice->setText(text);
     notice->setVisible(!text.isEmpty());
     notice->setStyleSheet(error ? "background:#b3261e;color:white;font-weight:600" : "background:#6b4a00;color:white");
+}
+
+void MainWindow::showSuccess(const QString& text) {
+    if (sim.isRunning()) {                                          // 執行中不佔用畫面
+        showNotice({}, false);
+        statusBar()->showMessage(text, 8000);
+        return;
+    }
+    showNotice("✔ " + text + (sim.loaded() ? "按「執行」(F5) 開始。" : ""), false);
+    notice->setStyleSheet("background:#1e6b34;color:white;font-weight:600");
 }
 
 void MainWindow::refresh() {
@@ -453,8 +520,8 @@ void MainWindow::showStatus(const CpuSnapshot& s) {
     if (sim.isRunning()) state = "執行中";
     else if (s.sleeping) state = "已暫停(休眠中)";
 
-    QString text = QStringLiteral("%1   %2 %3 MHz   模擬時間 %4")
-                       .arg(state, QString::fromStdString(s.clockSource))
+    QString text = QStringLiteral("%1%2   %3 %4 MHz   模擬時間 %5")
+                       .arg(firmwareName.isEmpty() ? QString() : firmwareName + "   ", state, QString::fromStdString(s.clockSource))
                        .arg(s.hclk / 1e6)
                        .arg(LogicView::formatTime(double(s.ps)));
     if (sim.isRunning()) text += QStringLiteral("   %1×").arg(ratio, 0, 'f', 2);

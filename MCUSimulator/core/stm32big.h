@@ -2,6 +2,7 @@
 #pragma once
 #include "devices.h"
 #include "periph_stm32.h"
+#include "sdcard.h"
 
 class Stm32Big : public Machine {
 public:
@@ -36,7 +37,8 @@ public:
     /// 合成螢幕畫面;顯示器未開啟時為全黑
     void screen(std::vector<u32>& px, int& w, int& h) { w = 480; h = 272; if (displayOn()) ltdc->render(px, w, h); else px.assign(480 * 272, 0xFF000000u); }
     bool displayOn();                                               // LTDC 啟用且 LCD_DISP、背光皆開
-    Ltdc* ltdc = nullptr;
+    void insertCard(std::shared_ptr<SdCard> c);                     // microSD 插卡;空指標表示退卡
+    Ltdc* ltdc = nullptr; Sdmmc* sdmmc = nullptr;
 private:
     Ft5336* ts = nullptr; u32 reg304();
 };

@@ -22,6 +22,7 @@ public:
     virtual void irq(Irqs&) {}
     virtual bool dmaReq(int) { return false; }                      // 目前是否提出 DMA 請求
     virtual void dmaAck(int) {}                                     // DMA 已服務一次請求
+    virtual bool dmaEnd(int) { return false; }                      // 周邊控制傳輸長度 (PFCTRL) 時:剛才是最後一筆
     virtual bool timed() const { return false; }
     virtual bool running() { return next() != ~0ull; }              // 時間經過會改變狀態(即使沒有待通知的事件)
     virtual bool hasIrq() const { return false; }

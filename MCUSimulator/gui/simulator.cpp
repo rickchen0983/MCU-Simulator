@@ -1,10 +1,12 @@
 #include "simulator.h"
+#include "stm32big.h"
 #include <chrono>
 using Clock = std::chrono::steady_clock;
 
 void Simulator::attach() {
     m->onUart = [this](const std::string&, u8 b) { uart.append(char(b)); };
     m->onSemihost = [this](const std::string& s) { uart.append(s.data(), qsizetype(s.size())); };
+    if (auto* f = dynamic_cast<Stm32f746*>(m.get()); f && card) f->insertCard(card);
 }
 void Simulator::setBoard(const std::string& id) {
     if (id == boardId) return;
@@ -103,6 +105,7 @@ std::string Simulator::load(const QByteArray& d, const QString& name, bool keepB
     emit firmwareChanged();
     return want;
 }
+void Simulator::insertCard(std::shared_ptr<SdCard> c) { with([&](Machine& x) { card = std::move(c); if (auto* f = dynamic_cast<Stm32f746*>(&x)) f->insertCard(card); }); }
 QByteArray Simulator::takeUart() { return with([&](Machine&) { return std::exchange(uart, {}); }); }
 
 int Simulator::channelOf(PinId p) const { for (int i = 0; i < Channels; i++) if (probes[size_t(i)].pin == p) return i; return -1; }

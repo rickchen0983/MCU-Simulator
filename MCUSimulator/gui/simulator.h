@@ -2,6 +2,7 @@
 #pragma once
 #include "loader.h"
 #include "periph.h"
+#include "sdcard.h"
 #include <QColor>
 #include <QObject>
 #include <QString>
@@ -51,6 +52,8 @@ public:
     QString describe(const StopReason& r) const;
     void setSpeed(double s);                                    // 0 = 最快
     QByteArray takeUart();
+    void saveCard(const std::filesystem::path& p) { with([&](Machine&) { if (card) card->save(p); }); }
+    void insertCard(std::shared_ptr<SdCard> c);                 // 空指標表示退卡;換板後再換回時保留
     Image image;
 
     std::array<Probe, Channels> probes;
@@ -74,7 +77,7 @@ private:
     std::mutex mtx; std::condition_variable cv;
     std::atomic<int> waiters{0}; std::atomic<bool> running{false};
     bool quit = false, rebase = true, hasFirmware = false; double speed = 1;
-    QByteArray uart;
+    QByteArray uart; std::shared_ptr<SdCard> card;
     std::thread worker;
     void loop();
     void setRunning(bool r);

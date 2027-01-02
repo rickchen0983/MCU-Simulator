@@ -84,6 +84,7 @@ private:
     // 統一的旗標:1=TC 2=HT 4=TE
     int count() const { return fam == Family::L4 ? 7 : 8; }
     bool m2m(const Ch& c) const { return fam == Family::L4 ? c.cr >> 14 & 1 : (c.cr >> 6 & 3) == 2; }
+    bool flowed(const Ch& c) const { return fam == Family::F7 && (c.cr >> 5 & 1) && !m2m(c); }
     void start(int i); void resolve(int i); void item(Ch& c, u32 n); void finish(Ch& c); void fail(int i, const Fault& e);
     u32 flagBits(int i, u32 f) const;
 };

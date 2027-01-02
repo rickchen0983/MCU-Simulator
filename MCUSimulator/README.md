@@ -6,7 +6,7 @@
 |---|---|---|
 | Nucleo-F030R8 | Cortex-M0,48 MHz | 按鍵、LED |
 | STM32L476G-DISCO | Cortex-M4F,80 MHz | 段式 LCD、五向搖桿、兩顆 LED、陀螺儀等 SPI/I2C 裝置 |
-| STM32F746G-DISCO | Cortex-M7F,216 MHz | 480×272 螢幕(按住左鍵即為觸摸)、按鍵、LED、SDRAM |
+| STM32F746G-DISCO | Cortex-M7F,216 MHz | 480×272 螢幕(按住左鍵即為觸摸)、按鍵、LED、SDRAM、microSD 卡 |
 
 載入韌體時會自動判斷板子並切換,也可從工具列選擇。「示範韌體」會載入目前板子的示範程式,原始碼在 `firmware/`。
 
@@ -41,7 +41,21 @@
 
 圖形介面手動選過開發板後固定使用該板,韌體看起來不符時只提醒;未選過時依韌體自動切換。
 
-命令列版未指定 `--board` 時自動判斷;`--touch`、`--shot` 只適用於 F746。
+命令列版未指定 `--board` 時自動判斷;`--touch`、`--shot`、`--sd` 只適用於 F746。
+
+### microSD 卡 (F746)
+
+工具列「SD 卡」選擇要插入的內容(兩種來源擇一),執行中也可以插卡與退卡:
+
+- **資料夾**:自動製作含有其中所有檔案的 FAT32 卡片(SDHC,至少 64 MB;內容上限 1 GB)。支援長檔名與中文檔名。
+- **映像檔**:整張卡的 `.img`,上限 2 GB。
+
+韌體寫入的資料只留在模擬器內,不會改動原資料夾或映像檔;需要時以「將目前內容存成映像檔…」匯出。命令列版:
+
+    build\qt\mcusim.exe 韌體.axf --sd 資料夾 --sd-save 結果.img
+    build\qt\mcusim.exe 韌體.axf --sd 卡片.img@2s --sd off@5s
+
+模擬 SDMMC1 的 1/4 位元匯流排、輪詢、中斷與 DMA(周邊流量控制)。命令時序、時脈上限、腳位設定與匯流排寬度錯誤會列在診斷訊息。不模擬 SDIO 裝置、UHS 模式與 SPI 模式的 SD 卡。
 
 也可以用 Visual Studio 2022 與 Qt 6.8.3 msvc2022_64 建置:執行 `MCUSimulator\build_msvc.cmd`,輸出在 `build\native-msvc`。F746 示範韌體以 MinGW 建置的版本執行較快。找不到 Qt 時只建置命令列版。
 
@@ -72,7 +86,7 @@
     python MCUSimulator\tests\run_tests.py                                       (核心與波形)
     python MCUSimulator\tools\build_fw.py                                         (編譯 L476 / F746 示範韌體)
     python MCUSimulator\tests\run_v7.py                                          (L476 / F746:指令集、波形、自動判斷)
-    python MCUSimulator\tests\st_examples.py                                     (ST 官方範例 35 項,需要 STM32Cube 套件)
+    python MCUSimulator\tests\st_examples.py                                     (ST 官方範例 36 項,需要 STM32Cube 套件)
     set PATH=D:\Qt\6.8.3\mingw_64\bin;%PATH%
     build\qt\gui_test.exe build                                            (介面,截圖存到 build;加 --la 測試實體分析儀)
     MCUSimulator\keil\build.cmd test
@@ -82,7 +96,7 @@
 
 - F746 的週期數是近似值(沒有模擬雙發與快取),不適合拿來量程式執行時間。
 - F746 的韌體若持續滿載運算,會慢於即時:約 50–130 MIPS;連續 ADC+DMA 約 15 MIPS。會進入休眠或等待中斷的韌體可即時執行。
-- 未支援,使用時會在「診斷」列出:USB、乙太網路、SD 卡、CAN、音訊(SAI/I2S/DFSDM)、LPTIM、WWDG、計時器輸入擷取與編碼器模式、SPI/I2C 從模式、SPI CRC。
+- 未支援,使用時會在「診斷」列出:USB、乙太網路、CAN、音訊(SAI/I2S/DFSDM)、LPTIM、WWDG、計時器輸入擷取與編碼器模式、SPI/I2C 從模式、SPI CRC。
 - MPU 設定不會生效;Stop / Standby 視同一般休眠;感測器讀值固定;QSPI 腳位沒有波形。
 - 浮點運算只支援預設的捨入模式。
 

@@ -20,6 +20,7 @@ add_library(mcusim_core STATIC
   core/machine.cpp
   core/periph_stm32.cpp
   core/devices.cpp
+  core/sdcard.cpp
   core/stm32f030.cpp
   core/stm32big.cpp
   core/boards.cpp

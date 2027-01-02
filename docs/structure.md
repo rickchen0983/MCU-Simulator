@@ -66,6 +66,7 @@
 | `periph_stm32` `.h` `.cpp` | L476 / F746 的周邊:SPI、I2C、DMA、RTC 等 |
 | `stm32f030` `.h` `.cpp` | 組裝 STM32F030 |
 | `stm32big` `.h` `.cpp` | 組裝 STM32L476 與 STM32F746 |
+| `sdcard` `.h` `.cpp` | microSD 卡與 SDMMC 周邊;把資料夾做成 FAT32 卡片 |
 | `devices` `.h` `.cpp` | 板上的其他晶片,例如觸控、陀螺儀、Flash |
 | `boards.cpp` | 支援的開發板清單 |
 | `loader` `.h` `.cpp` | 讀取 `.elf`、`.axf`、`.hex`、`.bin` |
@@ -112,6 +113,7 @@
 | 改板子圖或腳位位置 | `MCUSimulator/gui/boards.cpp` |
 | 改腳位的顏色、用途名稱 | `MCUSimulator/gui/pinuse.cpp` |
 | 改波形的顏色或畫法 | `MCUSimulator/gui/logicview.cpp` |
+| SD 卡的行為 | `MCUSimulator/core/sdcard.cpp`;選單在 `MCUSimulator/gui/mainwindow.cpp` |
 | 新增協定解碼 | `MCUSimulator/core/trace.cpp`、`MCUSimulator/gui/wavepanel.cpp` |
 | 周邊的行為與實體板不同 | `MCUSimulator/core/periph.cpp`(F030)或 `periph_stm32.cpp` |
 | 修改示範韌體 | `firmware/demo/`、`MCUSimulator/firmware/`;改完需重新編譯 |

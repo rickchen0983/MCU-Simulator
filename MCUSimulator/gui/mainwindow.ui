@@ -204,6 +204,22 @@
        </widget>
       </item>
       <item>
+       <widget class="QToolButton" name="sdButton">
+        <property name="text">
+         <string>SD 卡</string>
+        </property>
+        <property name="toolTip">
+         <string>選擇插入 microSD 插槽的內容:資料夾或整張卡的映像檔</string>
+        </property>
+        <property name="popupMode">
+         <enum>QToolButton::ToolButtonPopupMode::InstantPopup</enum>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QToolButton" name="laButton">
         <property name="text">
          <string>實體 LA…</string>

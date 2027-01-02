@@ -154,6 +154,7 @@ Stm32f746::Stm32f746() : Stm32Big(f746Facts, Family::F7) {
     add<Rtc>(0x40002800, "RTC", 0x70u, 17, 22);
     rcc->resetValues = {{0x50, 0x7E6791FF}, {0x54, 0xF1}, {0x58, 1}, {0x60, 0x36FEC9FF}, {0x64, 0x04F77F33}};
     make<Fmc>("FMC", gate("FMC"), ram);
+    sdmmc = make<Sdmmc>("SDMMC1", gate("SDMMC1"), irq("SDMMC1"));
     ltdc = make<Ltdc>("LTDC", gate("LTDC"), irq("LTDC"));
     addPages(make<Dma2d>("DMA2D", gate("DMA2D"), irq("DMA2D")), 0x4002B000, 0xC00);
     add<Dbgmcu>(0xE0042000, "DBGMCU", 0x10016449u);
@@ -175,4 +176,5 @@ u32 Stm32f746::analog(int a, int ch) {
 }
 u32 Stm32f746::reg304() { return adc->reg(0x304); }
 void Stm32f746::touch(const std::vector<Ft5336::Point>& p) { ts->points = p; setPin(8, 13, p.empty() ? Level::Low : Level::High); }
+void Stm32f746::insertCard(std::shared_ptr<SdCard> c) { if (c) c->powerOn(); sdmmc->card = std::move(c); mark(sdmmc); setPin(2, 13, sdmmc->card ? Level::Low : Level::High); }
 bool Stm32f746::displayOn() { return ltdc->on() && pinLevel(8, 12) == Level::High && pinLevel(10, 3) == Level::High; }

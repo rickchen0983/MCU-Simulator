@@ -59,6 +59,7 @@ SOURCES += \
     core/machine.cpp \
     core/periph.cpp \
     core/periph_stm32.cpp \
+    core/sdcard.cpp \
     core/stm32big.cpp \
     core/stm32f030.cpp \
     core/trace.cpp
@@ -70,6 +71,7 @@ HEADERS += \
     core/machine.h \
     core/periph.h \
     core/periph_stm32.h \
+    core/sdcard.h \
     core/stm32big.h \
     core/stm32f030.h \
     core/trace.h

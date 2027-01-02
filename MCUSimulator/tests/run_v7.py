@@ -45,6 +45,15 @@ def test_cpu():
             check(f'{c} {k} {o}', rc == 0 and len(out) > 10 and ok, out[:600] + err[:400])
 
 
+def test_sdmmc():
+    print('SDMMC 暫存器的寫入間隔')
+    for o in ('-Os', '-O3'):
+        for ok in (False, True):
+            e = build('f746', f'sdgap{int(ok)}{o}', [N / 'sdgap.c', T / 'semi.c'], o, ['-w', *(['-DGAP_OK'] if ok else [])])
+            rc, out, err = sim(e, '--time', '1s')
+            check(f'{o} {"間隔足夠:正常寫入且沒有警告" if ok else "太快:忽略第二次寫入並提出警告"}', rc == 0 and ',0 項不符' in out and all((f'寫入 {r} 的間隔太短' in err) != ok for r in ('DCTRL', 'CLKCR')), out + err)
+
+
 def vcd(path):
     ids, t, ev = {}, 0, {}
     for w in Path(path).read_text().splitlines():
@@ -183,6 +192,6 @@ def test_board():
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    test_cpu(); test_demos(); test_skip(); test_board()
+    test_cpu(); test_sdmmc(); test_demos(); test_skip(); test_board()
     print('全部通過' if not fails else f'失敗 {len(fails)} 項:' + '、'.join(fails))
     sys.exit(bool(fails))

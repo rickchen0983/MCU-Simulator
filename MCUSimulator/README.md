@@ -55,7 +55,7 @@
     build\qt\mcusim.exe 韌體.axf --sd 資料夾 --sd-save 結果.img
     build\qt\mcusim.exe 韌體.axf --sd 卡片.img@2s --sd off@5s
 
-模擬 SDMMC1 的 1/4 位元匯流排、輪詢、中斷與 DMA(周邊流量控制)。命令時序、時脈上限、腳位設定與匯流排寬度錯誤會列在診斷訊息。不模擬 SDIO 裝置、UHS 模式與 SPI 模式的 SD 卡。
+模擬 SDMMC1 的 1/4 位元匯流排、輪詢、中斷與 DMA(周邊流量控制)。命令時序、時脈上限、腳位設定與匯流排寬度錯誤會列在診斷訊息。連續寫入 POWER、CLKCR、CMD、DCTRL 太快時,與實體晶片相同,第二次寫入會被忽略,並提出警告。不模擬 SDIO 裝置、UHS 模式與 SPI 模式的 SD 卡。
 
 也可以用 Visual Studio 2022 與 Qt 6.8.3 msvc2022_64 建置:執行 `MCUSimulator\build_msvc.cmd`,輸出在 `build\native-msvc`。F746 示範韌體以 MinGW 建置的版本執行較快。找不到 Qt 時只建置命令列版。
 

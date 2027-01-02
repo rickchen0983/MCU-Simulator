@@ -55,6 +55,8 @@ private:
     u32 blockSize() { return 1u << (reg(0x2C) >> 4 & 15); }
     int width() { static const int w[] = {1, 4, 8, 8}; return w[reg(4) >> 11 & 3]; }
     double cyclesPerClock(); double wordTime() { return 32.0 / width(); }
+    std::array<u64, 4> ready{};                                     // POWER、CLKCR、CMD、DCTRL 可以再次寫入的時間 (HCLK 週期)
+    bool tooSoon(u32 off, u32 val, u32 mask);
     u32 status(); bool wired(); void finishCommand(); void stop(u32 flag); void settle(); void step(); void advance(double t); void pump();
     double nextEvent(bool words);
 };

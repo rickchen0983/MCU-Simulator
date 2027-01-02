@@ -220,7 +220,7 @@ void SdCard::storeBlock(const std::vector<u8>& b, u64 ps) {
 enum : u32 { CCRCFAIL = 1, DCRCFAIL = 2, CTIMEOUT = 4, DTIMEOUT = 8, TXUNDERR = 16, RXOVERR = 32, CMDREND = 64, CMDSENT = 128, DATAEND = 256, DBCKEND = 1024 };
 constexpr double Forever = 1e300;
 
-void Sdmmc::reset() { Periph::reset(); sta = 0; fifo.clear(); cmdOn = false; dp = Off; dcount = blockLeft = moved = 0; gap = 0; fresh = false; }
+void Sdmmc::reset() { Periph::reset(); sta = 0; fifo.clear(); cmdOn = false; dp = Off; dcount = blockLeft = moved = 0; gap = 0; fresh = false; ready.fill(0); }
 double Sdmmc::cyclesPerClock() {
     const u32 c = reg(4); const double src = m.rcc->kernelClock(*this);
     if ((reg(0) & 3) != 3 || !(c >> 8 & 1) || src <= 0) return 0;
@@ -244,6 +244,20 @@ u32 Sdmmc::read(u32 off, bool peek) {
     if (!peek) { fifo.pop_front(); moved += 4; }
     return v;
 }
+/// 這四個暫存器寫入後,要隔 3 個 SDMMCCLK 加 2 個 PCLK2 才能再寫(RM0385),太快時硬體會忽略
+bool Sdmmc::tooSoon(u32 off, u32 val, u32 mask) {
+    const int i = off == 0 ? 0 : off == 4 ? 1 : off == 0x0C ? 2 : off == 0x2C ? 3 : -1;
+    if (i < 0) return false;
+    if (m.cycles < ready[size_t(i)]) {
+        static const char* const names[] = {"POWER", "CLKCR", "CMD", "DCTRL"};
+        // 寫入相同的值時,忽略與否沒有差別;CMD 則每次寫入都會送出命令
+        if (i == 2 || ((val ^ reg(off)) & mask)) warn(std::string("-gap") + names[i], name + " 連續兩次寫入 " + names[i] + " 的間隔太短(至少 3 個 SDMMC 時脈加 2 個 PCLK2),真實硬體會忽略第二次寫入");
+        return true;
+    }
+    const double src = m.rcc->kernelClock(*this), apb = m.rcc->pclk[2];
+    ready[size_t(i)] = m.cycles + u64(std::ceil(m.rcc->hclk * ((src > 0 ? 3 / src : 0) + (apb > 0 ? 2 / apb : 0))));
+    return false;
+}
 void Sdmmc::write(u32 off, u32 val, u32 mask) {
     if (off >= 0x80 && off < 0xC0) {
         if (dp == Off || rx()) return;
@@ -254,6 +268,7 @@ void Sdmmc::write(u32 off, u32 val, u32 mask) {
     case 0x10: case 0x14: case 0x18: case 0x1C: case 0x20: case 0x30: case 0x34: case 0x48: return;
     case 0x38: sta &= ~(val & 0x5FF); return;
     }
+    if (tooSoon(off, val, mask)) return;
     Periph::write(off, val, mask);
     if (off == 0x0C && (val & 1u << 10)) {
         if (cmdOn) { warn("-cmd", name + " 前一個命令尚未完成就送出下一個命令"); return; }

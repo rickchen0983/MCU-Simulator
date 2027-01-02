@@ -202,11 +202,6 @@ void MainWindow::loadDemo() {
     load(file.readAll(), name);
     path.clear();
     updateActions();
-
-    // 還沒有接任何探針時,先接上示範用的腳位
-    if (sim.freeChannel() == 0) {
-        for (size_t i = 0; i < def.demoProbes.size(); i++) sim.connectProbe(int(i), def.demoProbes[i]);
-    }
 }
 
 void MainWindow::load(const QByteArray& firmware, const QString& name) {

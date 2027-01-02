@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QString>
 #include <array>
+#include <map>
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
@@ -82,4 +83,5 @@ private:
     void loop();
     void setRunning(bool r);
     bool dbg = false; StopReason last;
+    std::map<std::string, std::array<Probe, Channels>> wiring;  // 其他板子的接線,換回該板時恢復
 };

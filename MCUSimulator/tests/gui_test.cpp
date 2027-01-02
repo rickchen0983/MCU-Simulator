@@ -156,7 +156,10 @@ int main(int argc, char** argv) {
         if (n > 1) { w.logic->zoomTo(w.framesPanel->frames->topLevelItem(n - 2)->data(0, Qt::UserRole).toDouble() - 3e7, w.framesPanel->frames->topLevelItem(n - 1)->data(0, Qt::UserRole + 1).toDouble() + 3e7); QTest::qWait(60); }
         shot("gui-firmware.png"); check("有 I2C 資料", n > 1); return fails != 0;
     }
-    check("示範韌體預接 PA5/PA6/PA2", w.sim.channelOf({0, 5}) == 0 && w.sim.channelOf({0, 6}) == 1 && w.sim.channelOf({0, 2}) == 2);
+    auto wires = [&] { int n = 0; for (const auto& p : w.sim.probes) n += p.pin.has_value(); return n; };
+    auto wire = [&](std::initializer_list<PinId> pins) { int c = 0; for (const PinId& p : pins) w.sim.connectProbe(c++, p); };
+    check("開啟時 LA 沒有接線", w.sim.loaded() && wires() == 0); shot("gui-start.png"); wire({{0, 5}, {0, 6}, {0, 2}});
+    check("接上 PA5/PA6/PA2", w.sim.channelOf({0, 5}) == 0 && w.sim.channelOf({0, 6}) == 1 && w.sim.channelOf({0, 2}) == 2);
     QTest::mouseClick(w.board, Qt::LeftButton, {}, w.board->pinPoint({2, 13}));
     check("點腳位接到下一個空通道", w.sim.channelOf({2, 13}) == 3);
     QTest::mousePress(w.board, Qt::LeftButton, {}, w.board->channelPoint(6)); QTest::mouseMove(w.board, w.board->pinPoint({0, 3})); QTest::qWait(30); shot("gui-drag.png");
@@ -197,7 +200,6 @@ int main(int argc, char** argv) {
 
     auto pick = [&](const char* id) {                                   // 與使用者從選單選板相同的路徑
         w.boards->setCurrentIndex(w.boards->findData(id)); emit w.boards->activated(w.boards->currentIndex());
-        for (int c = 0; c < Simulator::Channels; c++) w.sim.disconnectProbe(c);
         w.loadDemo();
     };
     auto protocol = [&](int i) { w.wave->proto->setCurrentIndex(i); emit w.wave->proto->activated(i); QTest::qWait(300); };
@@ -207,7 +209,11 @@ int main(int argc, char** argv) {
     auto errors = [&] { return w.sim.with([](Machine& m) { int n = 0; for (const auto& [k, l] : m.logs) { std::printf("  診斷:%s\n", l.msg.c_str()); n++; } return n; }); };
 
     std::printf("L476G-DISCO\n");
-    pick("l476g-disco"); check("換板並載入示範", w.sim.board() == "l476g-disco" && w.sim.loaded() && w.sim.channelOf({1, 2}) == 0);
+    pick("l476g-disco"); check("換板並載入示範,新板沒有接線", w.sim.board() == "l476g-disco" && w.sim.loaded() && wires() == 0);
+    wire({{1, 2}, {4, 8}, {3, 5}, {3, 1}, {3, 4}, {3, 3}});
+    pick("nucleo-f030"); check("換回 F030:恢復它的接線", wires() == 4 && w.sim.channelOf({0, 5}) == 0 && w.sim.channelOf({0, 6}) == 1 && w.sim.channelOf({0, 2}) == 2 && w.sim.channelOf({0, 3}) == 6);
+    w.sim.start(); QTest::qWait(300); w.sim.pause(); check("恢復的接線有波形", w.sim.with([](Machine& m) { return m.channel(0, 2)->edges.size(); }) > 10);
+    pick("l476g-disco"); check("換回 L476:恢復它的接線", wires() == 6 && w.sim.channelOf({1, 2}) == 0 && w.sim.channelOf({3, 3}) == 5);
     key(Qt::Key_F5); QTest::qWait(1200);
     double v = speed(); std::printf("  即時倍率 %.3f\n", v); check("80 MHz 即時執行", v > 0.95 && v < 1.05);
     check("玻璃 LCD 有內容", w.sim.with([](Machine& m) { auto& x = dynamic_cast<Stm32l476&>(m); int n = 0; for (int i = 0; i < 6; i++) n += x.lcd->digit(i) != 0; return x.lcd->on() && n > 2; }));
@@ -235,7 +241,8 @@ int main(int argc, char** argv) {
     protocol(0); check("關閉協定解析", !w.wave->busCh[0]->isVisible() && w.framesPanel->frames->topLevelItemCount() == 0);
 
     std::printf("F746G-DISCO\n");
-    pick("f746g-disco"); check("換板並載入示範", w.sim.board() == "f746g-disco" && w.sim.loaded());
+    pick("f746g-disco"); check("換板並載入示範", w.sim.board() == "f746g-disco" && w.sim.loaded() && wires() == 0);
+    wire({{8, 1}, {1, 4}, {0, 9}, {7, 7}, {7, 8}});
     check("載入後提示已載入的韌體", w.notice->isVisible() && w.notice->text().contains("已載入 demo_f746.elf")); shot("gui-loaded.png");
     key(Qt::Key_F5); QTest::qWait(1500);
     v = speed(); std::printf("  即時倍率 %.3f\n", v);

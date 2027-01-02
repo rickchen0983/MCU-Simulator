@@ -13,11 +13,10 @@ void Simulator::setBoard(const std::string& id) {
     auto next = createMachine(id);
     if (running) setRunning(false);
     with([&](Machine&) {
+        wiring[boardId] = probes;                                   // 每塊板子各自記住自己的接線
         m.swap(next); boardId = id; attach(); uart.clear(); image = {}; rebase = true;
-        for (auto& pr : probes) {                                   // 保留新板上也有的接線
-            if (pr.pin && size_t(pr.pin->port) < m->gpio.size() && m->gpio[size_t(pr.pin->port)]) m->probe(pr.pin->port, pr.pin->pin);
-            else pr = {};
-        }
+        probes = wiring[id];                                        // 第一次使用的板子沒有接線
+        for (const auto& pr : probes) if (pr.pin) m->probe(pr.pin->port, pr.pin->pin);
     });
     hasFirmware = false;
     emit boardChanged(); emit probesChanged();

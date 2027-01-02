@@ -52,7 +52,6 @@ BoardDef nucleo() {
     b.buttons = {{box(24, 28.5, 6, 6), P("PC13"), Level::Low, Level::High, "B1 (PC13)", {20, 25.5, 14, 2.6}, QColor("#2f74d0"), true}};
     b.reset = {34, 28.5, 6, 6};
     b.leds = {{{42, 22.8}, P("PA5"), QColor("#2fd35f"), "LD2 (PA5)"}};
-    b.demoProbes = {P("PA5"), P("PA6"), P("PA2")};
     b.paint = [](Ink& k) {
         pcb(k, {0, 0, 70, 82.5}, QColor("#f3f5f6"));
         k.p.setPen(QPen(Ink::silk, 0.25, Qt::DashLine)); k.p.drawLine(QPointF(0, 20), QPointF(70, 20));
@@ -86,7 +85,6 @@ BoardDef l476() {
         {arm(-90), P("PA3"), Level::High, Level::Z, "上 (PA3)", {}, blue, false}, {arm(90), P("PA5"), Level::High, Level::Z, "下 (PA5)", {}, blue, false}};
     b.reset = {17, 59, 6, 6};
     b.leds = {{{24, 71.5}, P("PB2"), QColor("#ff4a3d"), "LD4 (PB2)"}, {{24, 75.5}, P("PE8"), QColor("#2fd35f"), "LD5 (PE8)"}};
-    b.demoProbes = {P("PB2"), P("PE8"), P("PD5"), P("PD1"), P("PD4"), P("PD3")};
     b.paint = [c](Ink& k) {
         pcb(k, {0, 0, 62, 82.5}, QColor("#e9f0f7"));
         usb(k, {26.5, -1, 9, 5}, "USB ST-LINK", {38, 0.6, 16, 3}); usb(k, {27, 79.5, 8, 4}, "USB USER", {36, 79.4, 14, 3});
@@ -115,7 +113,6 @@ BoardDef f746() {
     b.buttons = {{box(60, 51.2, 5, 5), P("PI11"), Level::High, Level::Low, "B1 (PI11)", {47, 52.4, 12, 2.6}, QColor("#2f74d0"), true}};
     b.reset = {79, 51.2, 5, 5};
     b.leds = {{{26, 53.7}, P("PI1"), QColor("#2fd35f"), "LD1 (PI1)"}};
-    b.demoProbes = {P("PI1"), P("PB4"), P("PA9"), P("PH7"), P("PH8")};
     b.paint = [](Ink& k) {
         pcb(k, {0, 0, 88, 58}, QColor("#dfe9f2"));
         k.p.setPen(Qt::NoPen); k.p.setBrush(QColor("#11171b")); k.p.drawRoundedRect(QRectF(2.5, 2.5, 83, 48.3), 1, 1);

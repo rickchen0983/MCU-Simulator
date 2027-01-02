@@ -28,6 +28,5 @@ struct BoardDef {
     std::vector<Led> leds;
     QRectF reset, screen, glass;                // screen:彩色觸控螢幕;glass:段式 LCD
     std::function<void(Ink&)> paint;
-    std::vector<PinId> demoProbes;
 };
 const BoardDef& boardDef(const std::string& id);
